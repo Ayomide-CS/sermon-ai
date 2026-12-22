@@ -40,7 +40,6 @@ export async function getCurrentUser(request: NextRequest): Promise<AuthUser | n
     // Note: We don't verify the refresh token here for performance.
     // The presence of a valid httpOnly cookie is sufficient for server-side checks.
     // The actual token verification happens in /api/auth/refresh when access tokens expire.
-    const user = await db.orm.public.User.first({ email: "placeholder" });
     // We can't get the user from just a refresh token without verifying it first.
     // So for cookie-based auth, we return null and let client-side handle it.
   }

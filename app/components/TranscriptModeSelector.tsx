@@ -48,7 +48,7 @@ export default function TranscriptModeSelector({
           <span className="mode-card__icon">🎯</span>
           <strong>YouTube Transcript (Free)</strong>
           <span>
-            Uses YouTube's built-in captions. No API key needed. Works best when the video has auto-generated or manual subtitles enabled.
+            Uses YouTube&apos;s built-in captions. No API key needed. Works best when the video has auto-generated or manual subtitles enabled.
           </span>
         </button>
 

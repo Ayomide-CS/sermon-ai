@@ -81,7 +81,7 @@ export default function SignInModal({ onClose, onSwitchToSignUp }: SignInModalPr
         </form>
 
         <p className="modal-footer">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <button type="button" onClick={onSwitchToSignUp} className="link-btn">
             Sign up
           </button>

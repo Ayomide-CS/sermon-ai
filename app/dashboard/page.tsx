@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 
 interface Stats {
@@ -12,11 +12,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState<Stats>({ sermons: 0, notes: 0 });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  async function fetchStats() {
+  const fetchStats = useCallback(async () => {
     try {
       const accessToken = typeof window !== "undefined" ? localStorage.getItem("sermon_ai_access_token") : null;
 
@@ -36,7 +32,12 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchStats();
+  }, [fetchStats]);
 
   return (
     <div>
@@ -87,14 +88,17 @@ function StatCard({ label, value, icon, tooltip }: { label: string; value: strin
 }
 
 function RecentActivity() {
-  const [recentSermons, setRecentSermons] = useState<any[]>([]);
+  interface RecentSermon {
+    id: number;
+    title: string;
+    speaker: string;
+    createdAt: string;
+  }
+
+  const [recentSermons, setRecentSermons] = useState<RecentSermon[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchRecent();
-  }, []);
-
-  async function fetchRecent() {
+  const fetchRecent = useCallback(async () => {
     try {
       const accessToken = typeof window !== "undefined" ? localStorage.getItem("sermon_ai_access_token") : null;
       const headers: Record<string, string> = {};
@@ -108,7 +112,12 @@ function RecentActivity() {
     } catch {} finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchRecent();
+  }, [fetchRecent]);
 
   return (
     <section style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "2rem" }}>

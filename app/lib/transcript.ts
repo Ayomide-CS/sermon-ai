@@ -4,7 +4,7 @@ import {
   YoutubeTranscriptNotAvailableError,
   YoutubeTranscriptVideoUnavailableError,
 } from "youtube-transcript-plus";
-import type { TranscriptResult } from "./transcript-types";
+import type { TranscriptResult, TranscriptSegment } from "./transcript-types";
 
 // Realistic browser User-Agent — prevents YouTube from blocking us as "automated queries"
 const BROWSER_USER_AGENT =
@@ -60,7 +60,9 @@ export async function getYouTubeTranscript(videoId: string): Promise<TranscriptR
     const rawResult = await ytTranscript.fetchTranscript(videoId);
 
     // The library returns TranscriptSegment[] when videoDetails is false (our config)
-    const transcript: any[] = Array.isArray(rawResult) ? rawResult : [];
+    const transcript: TranscriptSegment[] = Array.isArray(rawResult)
+      ? rawResult as TranscriptSegment[]
+      : [];
 
     if (!transcript || transcript.length === 0) {
       const cacheEntry: TranscriptResult = { status: "NOT_AVAILABLE", data: null };
@@ -82,7 +84,7 @@ export async function getYouTubeTranscript(videoId: string): Promise<TranscriptR
         text: text.trim(),
         segments: transcript.map((s) => ({
           text: s.text,
-          start: s.offset,
+          start: s.start ?? s.offset,
           duration: s.duration,
         })),
       },

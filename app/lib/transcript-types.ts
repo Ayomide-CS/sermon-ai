@@ -3,6 +3,7 @@
 export interface TranscriptSegment {
   text: string;
   start?: number;
+  offset?: number;
   duration?: number;
 }
 

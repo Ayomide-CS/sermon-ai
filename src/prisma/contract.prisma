@@ -11,6 +11,7 @@ model User {
   savedNotes   SavedNote[]
 
   @@index([email])
+  @@map("User")
 }
 
 model Sermon {
@@ -23,7 +24,7 @@ model Sermon {
   thumbnailUrl        String?
   duration            String?
   publishedAt         TimestamptzString?
-  status              String               @default("ready")
+  status              String
   transcript          String?
   transcriptionMethod String? // "DETERMINISTIC" | "LOCAL_WHISPER" | "EXTERNAL_GEMINI" | "EXTERNAL_OPENAI"
   externalProvider    String? // "gemini" | "openai" (when using external LLM)
@@ -35,6 +36,7 @@ model Sermon {
 
   @@unique([youtubeVideoId, userId])
   @@index([userId])
+  @@map("Sermon")
 }
 
 model SavedNote {
@@ -44,7 +46,7 @@ model SavedNote {
   customTitle String?
   content     String
   tags        String[]             @default([])
-  isPublic    Boolean              @default(false)
+  isPublic    Boolean
   createdAt   TimestamptzString    @default(now())
   updatedAt   temporal.updatedAt()
 
@@ -52,4 +54,5 @@ model SavedNote {
   sermon      Sermon?              @relation(fields: [sermonId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@map("SavedNote")
 }

@@ -76,8 +76,7 @@ export async function POST(request: NextRequest) {
       const fullText = await transcribeAudioWithLLM(
         provider,
         apiKey,
-        model,
-        audioBase64
+        model
       );
 
       if (!fullText || fullText.length < 10) {
@@ -122,11 +121,10 @@ export async function POST(request: NextRequest) {
 async function transcribeAudioWithLLM(
   provider: TranscribeProvider,
   apiKey: string,
-  model: string | undefined,
-  audioBase64: string
+  model: string | undefined
 ): Promise<string> {
   if (provider === "openai") {
-    return transcribeWithOpenAI(apiKey, model || "whisper-1", audioBase64);
+    return transcribeWithOpenAI(apiKey, model || "whisper-1");
   }
 
   if (provider === "gemini") {
@@ -142,8 +140,7 @@ async function transcribeAudioWithLLM(
 
 async function transcribeWithOpenAI(
   apiKey: string,
-  model: string,
-  audioBase64: string
+  model: string
 ): Promise<string> {
   // Decode base64 to blob-like format for fetch
   const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {

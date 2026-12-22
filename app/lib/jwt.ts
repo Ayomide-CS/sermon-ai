@@ -5,16 +5,19 @@ import bcrypt from "bcryptjs";
 // Configuration — read from environment variables
 // ---------------------------------------------------------------------------
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 const ACCESS_EXPIRES_IN = parseInt(process.env.JWT_ACCESS_EXPIRES_IN || "900", 10); // 15 min default
 const REFRESH_EXPIRES_IN = parseInt(process.env.JWT_REFRESH_EXPIRES_IN || "604800", 10); // 7 days default
 
-if (!ACCESS_SECRET) {
-  throw new Error("JWT_ACCESS_SECRET environment variable is required");
+function getAccessKey(): Uint8Array {
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (!secret) throw new Error("JWT_ACCESS_SECRET environment variable is required");
+  return new TextEncoder().encode(secret);
 }
-if (!REFRESH_SECRET) {
-  throw new Error("JWT_REFRESH_SECRET environment variable is required");
+
+function getRefreshKey(): Uint8Array {
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (!secret) throw new Error("JWT_REFRESH_SECRET environment variable is required");
+  return new TextEncoder().encode(secret);
 }
 
 // ---------------------------------------------------------------------------
@@ -55,8 +58,6 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 // Access Token (short-lived)
 // ---------------------------------------------------------------------------
 
-const accessKey = new TextEncoder().encode(ACCESS_SECRET);
-
 /** Sign an access token */
 export async function signAccessToken(payload: Omit<JWTPayload, "type" | "jti">): Promise<string> {
   const jti = crypto.randomUUID();
@@ -65,13 +66,13 @@ export async function signAccessToken(payload: Omit<JWTPayload, "type" | "jti">)
     .setIssuedAt()
     .setSubject(String(payload.sub))
     .setExpirationTime(`${ACCESS_EXPIRES_IN}s`)
-    .sign(accessKey);
+    .sign(getAccessKey());
 }
 
 /** Verify and decode an access token */
 export async function verifyAccessToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, accessKey);
+    const { payload } = await jwtVerify(token, getAccessKey());
     if (payload.type !== "access") return null;
     return payload as unknown as JWTPayload;
   } catch {
@@ -83,8 +84,6 @@ export async function verifyAccessToken(token: string): Promise<JWTPayload | nul
 // Refresh Token (long-lived)
 // ---------------------------------------------------------------------------
 
-const refreshKey = new TextEncoder().encode(REFRESH_SECRET);
-
 /** Sign a refresh token */
 export async function signRefreshToken(userId: number): Promise<string> {
   const jti = crypto.randomUUID();
@@ -93,13 +92,13 @@ export async function signRefreshToken(userId: number): Promise<string> {
     .setIssuedAt()
     .setSubject(String(userId))
     .setExpirationTime(`${REFRESH_EXPIRES_IN}s`)
-    .sign(refreshKey);
+    .sign(getRefreshKey());
 }
 
 /** Verify and decode a refresh token */
 export async function verifyRefreshToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, refreshKey);
+    const { payload } = await jwtVerify(token, getRefreshKey());
     if (payload.type !== "refresh") return null;
     return payload as unknown as JWTPayload;
   } catch {

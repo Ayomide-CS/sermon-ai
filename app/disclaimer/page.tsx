@@ -24,7 +24,7 @@ export default function Disclaimer() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>1. No Professional Advice</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              The Service generates content using automated text processing and, optionally, artificial intelligence tools. This content is provided for informational and personal study purposes only. It does not constitute professional theological, pastoral, legal, medical, or any other form of professional advice. Always consult qualified professionals — such as ordained ministers, theologians, or subject-matter experts — before making decisions based on the Service's output.
+              The Service generates content using automated text processing and, optionally, artificial intelligence tools. This content is provided for informational and personal study purposes only. It does not constitute professional theological, pastoral, legal, medical, or any other form of professional advice. Always consult qualified professionals — such as ordained ministers, theologians, or subject-matter experts — before making decisions based on the Service&apos;s output.
             </p>
           </section>
 
@@ -63,14 +63,14 @@ export default function Disclaimer() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>5. Service Availability & Interruptions</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              The Service is provided on an "as-is" and "as-available" basis without warranties of any kind. We do not guarantee that the Service will be available at all times, be uninterrupted, secure, or free from errors. YouTube's availability of transcripts, captions, and metadata is entirely outside our control. Transcription quality depends on audio clarity, speaker accent, background noise, and other factors beyond our control.
+              The Service is provided on an &quot;as-is&quot; and &quot;as-available&quot; basis without warranties of any kind. We do not guarantee that the Service will be available at all times, be uninterrupted, secure, or free from errors. YouTube&apos;s availability of transcripts, captions, and metadata is entirely outside our control. Transcription quality depends on audio clarity, speaker accent, background noise, and other factors beyond our control.
             </p>
           </section>
 
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>6. External API Usage</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              If you choose to use external AI provider APIs (e.g., Gemini, OpenAI) through the Service by entering your own API keys, you do so at your own risk and expense. You are solely responsible for: (a) complying with the third-party provider's terms of service; (b) managing your API key security; (c) monitoring usage and costs incurred by that provider; and (d) any content generated through that provider's services. SermonAI is not a party to any agreement between you and such third-party providers.
+              If you choose to use external AI provider APIs (e.g., Gemini, OpenAI) through the Service by entering your own API keys, you do so at your own risk and expense. You are solely responsible for: (a) complying with the third-party provider&apos;s terms of service; (b) managing your API key security; (c) monitoring usage and costs incurred by that provider; and (d) any content generated through that provider&apos;s services. SermonAI is not a party to any agreement between you and such third-party providers.
             </p>
           </section>
 
@@ -84,7 +84,7 @@ export default function Disclaimer() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>8. Indemnification</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              You agree to indemnify, defend, and hold harmless SermonAI and its owners, operators, affiliates, officers, directors, employees, agents, and licensors from and against any and all claims, liabilities, damages, losses, costs, expenses, or fees (including reasonable attorneys' fees) arising out of or relating to: (a) your use of the Service; (b) your violation of these Terms; (c) your violation of any rights of any third party; or (d) any content you create, save, or share using the Service.
+              You agree to indemnify, defend, and hold harmless SermonAI and its owners, operators, affiliates, officers, directors, employees, agents, and licensors from and against any and all claims, liabilities, damages, losses, costs, expenses, or fees (including reasonable attorneys&apos; fees) arising out of or relating to: (a) your use of the Service; (b) your violation of these Terms; (c) your violation of any rights of any third party; or (d) any content you create, save, or share using the Service.
             </p>
           </section>
 

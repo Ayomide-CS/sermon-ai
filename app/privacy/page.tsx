@@ -16,7 +16,7 @@ export default function PrivacyPolicy() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>1. Introduction</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              SermonAI ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website and services (the "Service"). By accessing or using the Service, you agree to the collection and use of information in accordance with this policy.
+              SermonAI (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website and services (the &quot;Service&quot;). By accessing or using the Service, you agree to the collection and use of information in accordance with this policy.
             </p>
           </section>
 
@@ -37,7 +37,7 @@ export default function PrivacyPolicy() {
 
             <h3 style={{ fontSize: "1.05rem", fontWeight: 650, marginTop: "1.5rem", marginBottom: "0.5rem" }}>2.3 Third-Party Data</h3>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              When you submit a YouTube URL, we retrieve publicly available metadata (title, speaker, description) and transcripts from YouTube's servers. This data is processed solely to generate sermon notes and is not shared with third parties.
+              When you submit a YouTube URL, we retrieve publicly available metadata (title, speaker, description) and transcripts from YouTube&apos;s servers. This data is processed solely to generate sermon notes and is not shared with third parties.
             </p>
           </section>
 
@@ -72,12 +72,12 @@ export default function PrivacyPolicy() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>6. Third-Party Services</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              The Service interacts with YouTube's API to retrieve video metadata and transcripts. Your use of YouTube is governed by YouTube's own Terms of Service and Privacy Policy. If you choose to use external LLM providers (e.g., Gemini, OpenAI) through the Service, those providers' terms and privacy policies also apply to any data transmitted to them.
+              The Service interacts with YouTube&apos;s API to retrieve video metadata and transcripts. Your use of YouTube is governed by YouTube&apos;s own Terms of Service and Privacy Policy. If you choose to use external LLM providers (e.g., Gemini, OpenAI) through the Service, those providers&apos; terms and privacy policies also apply to any data transmitted to them.
             </p>
           </section>
 
           <section style={{ marginBottom: "2.5rem" }}>
-            <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>7. Children's Privacy</h2>
+            <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>7. Children&apos;s Privacy</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
               The Service is not intended for children under the age of 13. We do not knowingly collect personal information from children under 13. If we become aware that we have collected such data, we will take steps to delete it promptly.
             </p>
@@ -86,7 +86,7 @@ export default function PrivacyPolicy() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>8. Changes to This Policy</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the "Last updated" date. Your continued use of the Service after such modifications constitutes your acceptance of the revised policy.
+              We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the &quot;Last updated&quot; date. Your continued use of the Service after such modifications constitutes your acceptance of the revised policy.
             </p>
           </section>
 

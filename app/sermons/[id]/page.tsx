@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 
 interface SermonDetail {
   id: number;
@@ -47,12 +46,7 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
   const [viewMode, setViewMode] = useState<ViewMode>("overview");
   const [showTranscript, setShowTranscript] = useState(false);
 
-  useEffect(() => {
-    fetchSermon();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function fetchSermon() {
+  const fetchSermon = useCallback(async () => {
     try {
       const resolvedParams = await params;
       const accessToken = typeof window !== "undefined" ? localStorage.getItem("sermon_ai_access_token") : null;
@@ -80,7 +74,12 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
     } finally {
       setLoading(false);
     }
-  }
+  }, [params, router]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchSermon();
+  }, [fetchSermon]);
 
   const getYouTubeVideoId = (url: string): string | null => {
     // Extract video ID from various YouTube URL formats

@@ -16,7 +16,7 @@ export default function TermsOfService() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>1. Acceptance of Terms</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              By accessing or using SermonAI (the "Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to all of these Terms, you may not use the Service. These Terms apply to all visitors, users, and others who access or use the Service.
+              By accessing or using SermonAI (the &quot;Service&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;). If you do not agree to all of these Terms, you may not use the Service. These Terms apply to all visitors, users, and others who access or use the Service.
             </p>
           </section>
 
@@ -77,7 +77,7 @@ export default function TermsOfService() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>8. Service Availability</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              The Service is provided "as available." We do not guarantee that the Service will be uninterrupted, error-free, or secure. YouTube's availability of transcripts and metadata is beyond our control, and we cannot guarantee that every video will produce usable results. We reserve the right to modify, suspend, or discontinue any part of the Service at any time without prior notice.
+              The Service is provided &quot;as available.&quot; We do not guarantee that the Service will be uninterrupted, error-free, or secure. YouTube&apos;s availability of transcripts and metadata is beyond our control, and we cannot guarantee that every video will produce usable results. We reserve the right to modify, suspend, or discontinue any part of the Service at any time without prior notice.
             </p>
           </section>
 
@@ -105,7 +105,7 @@ export default function TermsOfService() {
           <section style={{ marginBottom: "2.5rem" }}>
             <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: "1rem" }}>12. Changes to Terms</h2>
             <p style={{ color: "var(--ink-muted)", lineHeight: 1.7, margin: 0 }}>
-              We reserve the right to modify or replace these Terms at any time. If a revision is material, we will provide at least 30 days' notice prior to any new terms taking effect. What constitutes a material change will be determined at our sole discretion. By continuing to access or use our Service after any revisions become effective, you agree to be bound by the revised terms.
+              We reserve the right to modify or replace these Terms at any time. If a revision is material, we will provide at least 30 days&apos; notice prior to any new terms taking effect. What constitutes a material change will be determined at our sole discretion. By continuing to access or use our Service after any revisions become effective, you agree to be bound by the revised terms.
             </p>
           </section>
 

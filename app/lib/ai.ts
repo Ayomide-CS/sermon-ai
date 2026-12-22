@@ -19,8 +19,9 @@ export async function generateSermonNoteWithAI(
   transcript: string,
   metadata: { title: string; speaker: string; description?: string },
   _apiKey: string,
-  _provider: "gemini" | "openai" = "gemini"
+  provider: "gemini" | "openai" = "gemini"
 ): Promise<SermonNote> {
+  void provider;
   // TODO: Implement actual AI integration here.
   // For now, fall back to the deterministic engine.
   throw new Error(

@@ -13,9 +13,6 @@ const publicPaths = [
   "/api/auth/",
 ];
 
-// Routes that are API-only (no HTML redirect)
-const apiPaths = ["/api/"];
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 

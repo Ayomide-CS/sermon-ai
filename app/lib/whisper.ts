@@ -1,5 +1,4 @@
 import { execFile } from "node:child_process";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -162,9 +161,8 @@ export function transcribeWithWhisper(
     ];
 
     let stdoutBuf = "";
-    let stderrBuf = "";
-
     const child = execFile(WHISPER_CLI, args, { timeout: 600_000 }, (error) => {
+      void error;
       // whisper-cli exits with 0 on success even if transcription is empty
       const text = stdoutBuf.trim();
 
@@ -181,10 +179,6 @@ export function transcribeWithWhisper(
 
     child.stdout?.on("data", (chunk: Buffer) => {
       stdoutBuf += chunk.toString();
-    });
-
-    child.stderr?.on("data", (chunk: Buffer) => {
-      stderrBuf += chunk.toString();
     });
 
     // If the process hangs or crashes unexpectedly

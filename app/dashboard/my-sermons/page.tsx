@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 
 interface SermonEntry {
@@ -18,11 +18,7 @@ export default function MySermons() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetchSermons();
-  }, []);
-
-  async function fetchSermons() {
+  const fetchSermons = useCallback(async () => {
     try {
       const accessToken = typeof window !== "undefined" ? localStorage.getItem("sermon_ai_access_token") : null;
 
@@ -44,7 +40,12 @@ export default function MySermons() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchSermons();
+  }, [fetchSermons]);
 
   if (loading) {
     return (

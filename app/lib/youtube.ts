@@ -1,7 +1,6 @@
 // Deterministic YouTube metadata extraction — no API key required
 // Uses youtube-transcript-plus to fetch data directly from the video page
 
-import { YoutubeTranscript } from "youtube-transcript-plus";
 
 export const getYouTubeVideoId = (urlString: string) => {
   try {

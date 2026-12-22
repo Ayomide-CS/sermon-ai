@@ -5,11 +5,13 @@ import contractJson from "./contract.json" with { type: "json" };
 
 const databaseUrl = process.env.DATABASE_URL;
 
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is not set.");
-}
-
-export const db = postgres<Contract>({
-  contractJson,
-  url: databaseUrl,
-});
+export const db: ReturnType<typeof postgres<Contract>> = databaseUrl
+  ? postgres<Contract>({
+      contractJson,
+      url: databaseUrl,
+    })
+  : new Proxy({} as ReturnType<typeof postgres<Contract>>, {
+      get() {
+        throw new Error("DATABASE_URL is not set.");
+      },
+    });

@@ -66,16 +66,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error: null,
   });
 
-  // On mount, check if we have a stored access token and validate it
-  useEffect(() => {
-    refreshSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const clearError = useCallback(() => {
-    setState((prev) => ({ ...prev, error: null }));
-  }, []);
-
   const refreshSession = useCallback(async () => {
     try {
       // Try to get a fresh access token using the refresh cookie
@@ -103,6 +93,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       setState((prev) => ({ ...prev, isLoading: false }));
     }
+  }, []);
+
+  // On mount, check if we have a stored access token and validate it
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refreshSession();
+  }, [refreshSession]);
+
+  const clearError = useCallback(() => {
+    setState((prev) => ({ ...prev, error: null }));
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {

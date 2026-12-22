@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 
 interface NoteEntry {
@@ -20,11 +20,7 @@ export default function SavedNotes() {
   const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  useEffect(() => {
-    fetchNotes();
-  }, []);
-
-  async function fetchNotes() {
+  const fetchNotes = useCallback(async () => {
     try {
       const accessToken = typeof window !== "undefined" ? localStorage.getItem("sermon_ai_access_token") : null;
 
@@ -46,7 +42,12 @@ export default function SavedNotes() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchNotes();
+  }, [fetchNotes]);
 
   if (loading) {
     return (

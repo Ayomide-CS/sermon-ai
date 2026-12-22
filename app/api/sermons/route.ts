@@ -341,7 +341,20 @@ async function getAuthUser(request: Request): Promise<{ id: number; email: strin
 }
 
 async function handleSaveSermon(body: unknown, request: Request) {
-  const safeBody = body as { metadata?: any; transcript?: string; note?: any };
+  interface SermonSaveMetadata {
+    videoId: string;
+    title: string;
+    speaker?: string;
+    duration?: string;
+    thumbnail?: string;
+    publishedAt?: string;
+  }
+
+  const safeBody = body as {
+    metadata?: SermonSaveMetadata;
+    transcript?: string;
+    transcriptionMethod?: string;
+  };
   const { metadata, transcript } = safeBody;
 
   // Get authenticated user
@@ -383,7 +396,7 @@ async function handleSaveSermon(body: unknown, request: Request) {
             title: metadata.title,
             speaker: metadata.speaker || "Unknown",
             transcript,
-            transcriptionMethod: (body as any).transcriptionMethod || "DETERMINISTIC",
+            transcriptionMethod: safeBody.transcriptionMethod || "DETERMINISTIC",
             duration: metadata.duration || undefined,
             thumbnailUrl: metadata.thumbnail || undefined,
             publishedAt: metadata.publishedAt ? String(new Date(metadata.publishedAt)) : undefined,
@@ -401,7 +414,7 @@ async function handleSaveSermon(body: unknown, request: Request) {
           title: metadata.title,
           speaker: metadata.speaker || "Unknown",
           transcript,
-          transcriptionMethod: (body as any).transcriptionMethod || "DETERMINISTIC",
+          transcriptionMethod: safeBody.transcriptionMethod || "DETERMINISTIC",
           status: "ready",
           duration: metadata.duration || undefined,
           thumbnailUrl: metadata.thumbnail || undefined,

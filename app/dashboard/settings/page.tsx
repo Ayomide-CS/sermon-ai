@@ -1,21 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 
 export default function Settings() {
   const { logout, user } = useAuth();
+  const router = useRouter();
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
 
   async function handleLogout() {
     try {
       await logout();
-      window.location.href = "/";
+      router.push("/");
     } catch {
       // Force clear anyway
       localStorage.removeItem("sermon_ai_access_token");
-      window.location.href = "/";
+      router.push("/");
     }
   }
 
