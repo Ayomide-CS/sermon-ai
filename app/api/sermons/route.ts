@@ -1,14 +1,21 @@
 import { getYouTubeVideoId, getYouTubeVideoMetadata } from "@/app/lib/youtube";
 import { getYouTubeTranscript } from "@/app/lib/transcript";
 import { getWhisperTranscript } from "@/app/lib/whisper";
-import { verifyAccessToken, JWT_COOKIE_NAME } from "@/app/lib/jwt";
+import { getCurrentUser as getAuthUser } from "@/app/lib/auth";
+import type { NextRequest } from "next/server";
 import { db } from "@/src/prisma/db";
 
 // ---------------------------------------------------------------------------
-// Timeout wrapper — prevents requests from hanging indefinitely
+// Timeout helper
 // ---------------------------------------------------------------------------
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string
+): Promise<T> {
   let timer: NodeJS.Timeout;
+
   return Promise.race([
     promise,
     new Promise<T>((_, reject) => {
@@ -21,10 +28,16 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 }
 
 // ---------------------------------------------------------------------------
-// Timeout wrapper for Prisma 8 queries (AsyncIterableResult → Promise)
+// Timeout helper for database queries
 // ---------------------------------------------------------------------------
-async function withTimeoutQuery<T>(fn: () => T, ms: number, label: string): Promise<T> {
+
+async function withTimeoutQuery<T>(
+  fn: () => T,
+  ms: number,
+  label: string
+): Promise<T> {
   let timer: NodeJS.Timeout;
+
   return Promise.race([
     fn(),
     new Promise<never>((_, reject) => {
@@ -36,16 +49,34 @@ async function withTimeoutQuery<T>(fn: () => T, ms: number, label: string): Prom
   ]).finally(() => clearTimeout(timer));
 }
 
-export async function POST(request: Request) {
+// ---------------------------------------------------------------------------
+// POST — Process sermon or save sermon
+// ---------------------------------------------------------------------------
+
+export async function POST(request: NextRequest) {
   const url = new URL(request.url);
   const saveParam = url.searchParams.get("save");
 
-  // Handle save action (authenticated)
+  // Save sermon
   if (saveParam === "1") {
-    return handleSaveSermon(await request.json(), request);
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json(
+        { error: "Invalid JSON request body." },
+        { status: 400 }
+      );
+    }
+
+    return handleSaveSermon(body, request);
   }
 
-  // Step 1: Parse request body for transcription
+  // -------------------------------------------------------------------------
+  // Process YouTube sermon
+  // -------------------------------------------------------------------------
+
   let body: unknown;
 
   try {
@@ -57,7 +88,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step 2: Validate transcription request
   if (
     typeof body !== "object" ||
     body === null ||
@@ -70,8 +100,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const youtubeUrl = (body as { youtubeUrl: string }).youtubeUrl.trim();
-  const preferredMode = (body as { mode?: string }).mode; // "deterministic" | "whisper"
+  const youtubeUrl = body.youtubeUrl.trim();
+
+  const preferredMode =
+    "mode" in body && typeof body.mode === "string"
+      ? body.mode
+      : undefined;
 
   if (!youtubeUrl) {
     return Response.json(
@@ -80,7 +114,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step 3: Extract YouTube video ID
+  // Extract video ID
   const videoId = getYouTubeVideoId(youtubeUrl);
 
   if (!videoId) {
@@ -90,22 +124,28 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step 4: Fetch YouTube metadata
+  // -------------------------------------------------------------------------
+  // Fetch YouTube metadata
+  // -------------------------------------------------------------------------
+
   let metadata;
+
   try {
     metadata = await withTimeout(
       getYouTubeVideoMetadata(videoId),
-      180_000, // 3 min — slow networks need time to reach YouTube
+      180_000,
       "youtube metadata"
     );
   } catch (error) {
-    console.error("YouTube metadata error:", error);
+    console.error("[sermon] Metadata error:", error);
+
     if (error instanceof Error && error.message.includes("timeout")) {
       return Response.json(
-        { error: "Connection timed out while fetching video info. Your internet may be slow — please try again." },
+        { error: "Connection timed out while fetching video information." },
         { status: 504 }
       );
     }
+
     return Response.json(
       { error: "Unable to fetch YouTube video metadata." },
       { status: 502 }
@@ -119,16 +159,20 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step 5: Get transcript based on mode preference
+  // -------------------------------------------------------------------------
+  // Retrieve transcript
+  // -------------------------------------------------------------------------
+
   let transcriptResult;
   let whisperUsed = false;
 
-  if (preferredMode === "whisper") {
-    console.log("[sermon] Using local whisper (preferred mode)");
-    try {
+  try {
+    if (preferredMode === "whisper") {
+      console.log("[sermon] Using local Whisper transcription.");
+
       const whisperResult = await withTimeout(
         getWhisperTranscript(videoId),
-        600_000, // 10 min — local whisper needs time to download audio + transcribe
+        600_000,
         "whisper transcription"
       );
 
@@ -136,109 +180,118 @@ export async function POST(request: Request) {
         transcriptResult = whisperResult;
         whisperUsed = true;
       } else {
-        // Whisper failed or NOT_AVAILABLE — try YouTube transcript as fallback
-        console.log("[sermon] Whisper fell back to YouTube transcript");
+        console.log("[sermon] Whisper unavailable. Trying YouTube transcript.");
+
         transcriptResult = await withTimeout(
           getYouTubeTranscript(videoId),
-          15_000, // 15s for YouTube transcript
-          "whisper-fallback transcript"
+          180_000,
+          "youtube transcript fallback"
         );
       }
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("timeout")) {
-        return Response.json(
-          { error: "Connection timed out while fetching the sermon transcript. Your internet may be slow — please try again." },
-          { status: 504 }
-        );
-      }
-      throw error;
-    }
-  } else {
-    // Default: Try YouTube transcript first, then whisper fallback
-    try {
+    } else {
+      // Default: YouTube transcript first
       transcriptResult = await withTimeout(
         getYouTubeTranscript(videoId),
-        180_000, // 3 min — slow networks + rate-limit retries need plenty of time
+        180_000,
         "youtube transcript"
       );
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("timeout")) {
-        return Response.json(
-          { error: "Connection timed out while fetching the sermon transcript. Your internet may be slow — please try again." },
-          { status: 504 }
+
+      if (transcriptResult.status === "NOT_AVAILABLE" ||
+          transcriptResult.status === "DISABLED") {
+
+        console.log(
+          `[sermon] ${transcriptResult.status}. Trying local Whisper.`,
+          { videoId }
         );
-      }
-      throw error;
-    }
 
-    if (transcriptResult.status === "VIDEO_UNAVAILABLE") {
-      return Response.json(
-        { error: "This YouTube video is unavailable.", code: "VIDEO_UNAVAILABLE" },
-        { status: 404 }
-      );
-    }
-
-    if (transcriptResult.status === "NOT_AVAILABLE" || transcriptResult.status === "DISABLED") {
-      console.log(`[sermon] ${transcriptResult.status} — falling back to whisper.cpp`, { videoId });
-
-      let whisperResult;
-      try {
-        whisperResult = await withTimeout(
+        const whisperResult = await withTimeout(
           getWhisperTranscript(videoId),
-          600_000, // 10 min — local whisper needs time to download audio + transcribe
+          600_000,
           "fallback whisper transcription"
         );
-      } catch (error) {
-        if (error instanceof Error && error.message.includes("timeout")) {
+
+        if (whisperResult.status === "AVAILABLE") {
+          transcriptResult = whisperResult;
+          whisperUsed = true;
+        } else if (whisperResult.status === "ERROR") {
           return Response.json(
-            { error: "Connection timed out while fetching the sermon transcript. Your internet may be slow — please try again." },
-            { status: 504 }
+            {
+              error: "YouTube transcript unavailable and local transcription failed.",
+              code: "TRANSCRIPTION_FAILED",
+            },
+            { status: 502 }
+          );
+        } else {
+          return Response.json(
+            {
+              error: "No transcript is available for this sermon.",
+              code: "TRANSCRIPT_NOT_AVAILABLE",
+            },
+            { status: 422 }
           );
         }
-        throw error;
-      }
-
-      if (whisperResult.status === "AVAILABLE") {
-        transcriptResult = whisperResult;
-        whisperUsed = true;
-      } else if (whisperResult.status === "ERROR") {
-        return Response.json(
-          {
-            error:
-              "YouTube transcript unavailable and local transcription failed. This may be because YouTube requires authentication cookies, or the audio is in an unsupported format/language.\n\nSolutions:\n1. Try the 'Cloud AI' option with your own API key\n2. Export browser cookies and add YTDLP_COOKIES_FILE to your .env\n3. Paste the sermon text manually using the Cloud AI option",
-            code: "TRANSCRIPTION_FAILED",
-          },
-          { status: 502 }
-        );
-      } else {
-        return Response.json(
-          {
-            error:
-              "No transcript is available for this sermon and local transcription produced no results. Try the Cloud AI option with your own API key, or paste the sermon text manually.",
-            code: "TRANSCRIPT_NOT_AVAILABLE",
-          },
-          { status: 422 }
-        );
       }
     }
+  } catch (error) {
+    console.error("[sermon] Transcript retrieval error:", error);
 
-    if (transcriptResult.status === "ERROR") {
+    if (error instanceof Error && error.message.includes("timeout")) {
       return Response.json(
-        { error: "Something went wrong while retrieving the transcript.", code: "TRANSCRIPT_ERROR" },
-        { status: 502 }
+        {
+          error: "Transcript retrieval timed out. Please try again.",
+          code: "TRANSCRIPT_TIMEOUT",
+        },
+        { status: 504 }
       );
     }
+
+    return Response.json(
+      {
+        error: "Something went wrong while retrieving the transcript.",
+        code: "TRANSCRIPT_ERROR",
+      },
+      { status: 502 }
+    );
+  }
+
+  // Handle unavailable video
+  if (transcriptResult.status === "VIDEO_UNAVAILABLE") {
+    return Response.json(
+      {
+        error: "This YouTube video is unavailable.",
+        code: "VIDEO_UNAVAILABLE",
+      },
+      { status: 404 }
+    );
+  }
+
+  if (transcriptResult.status === "ERROR") {
+    return Response.json(
+      {
+        error: "Something went wrong while retrieving the transcript.",
+        code: "TRANSCRIPT_ERROR",
+      },
+      { status: 502 }
+    );
   }
 
   if (transcriptResult.status !== "AVAILABLE") {
     return Response.json(
-      { error: "Could not obtain a transcript for this sermon." },
+      {
+        error: "Could not obtain a transcript for this sermon.",
+        code: "TRANSCRIPT_NOT_AVAILABLE",
+      },
       { status: 422 }
     );
   }
 
-  // Step 6: Return success response
-  const transcriptionMethod = whisperUsed ? "LOCAL_WHISPER" : "DETERMINISTIC";
+  // -------------------------------------------------------------------------
+  // Successful transcript response
+  // -------------------------------------------------------------------------
+
+  const transcriptionMethod = whisperUsed
+    ? "LOCAL_WHISPER"
+    : "DETERMINISTIC";
 
   return Response.json(
     {
@@ -252,37 +305,54 @@ export async function POST(request: Request) {
 }
 
 // ---------------------------------------------------------------------------
-// GET — List user's saved sermons, fetch a single sermon, or get stats (authenticated)
+// GET — Retrieve sermons, individual sermon, or dashboard statistics
 // ---------------------------------------------------------------------------
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
+
   const action = url.searchParams.get("action");
   const idParam = url.searchParams.get("id");
 
-  // Get dashboard stats (counts)
   if (action === "stats") {
     return handleGetStats(request);
   }
 
-  // Fetch a single sermon by ID
-  if (action === "get" && idParam) {
-    return handleGetSermon(request, Number(idParam));
+  if (action === "get") {
+    if (!idParam || !/^\d+$/.test(idParam)) {
+      return Response.json(
+        { error: "A valid sermon ID is required." },
+        { status: 400 }
+      );
+    }
+
+    const sermonId = Number(idParam);
+
+    if (!Number.isSafeInteger(sermonId) || sermonId <= 0) {
+      return Response.json(
+        { error: "Invalid sermon ID." },
+        { status: 400 }
+      );
+    }
+
+    return handleGetSermon(request, sermonId);
   }
 
   if (action === "list") {
     return handleListSermons(request);
   }
 
-  // Default: return empty list for backward compatibility
-  return Response.json({ sermons: [] }, { status: 200 });
+  return Response.json(
+    { error: "Invalid or missing action." },
+    { status: 400 }
+  );
 }
 
 // ---------------------------------------------------------------------------
-// Internal handlers
+// GET STATS — Dashboard statistics
 // ---------------------------------------------------------------------------
 
-async function handleGetStats(request: Request) {
+async function handleGetStats(request: NextRequest) {
   const authUser = await getAuthUser(request);
 
   if (!authUser) {
@@ -293,146 +363,213 @@ async function handleGetStats(request: Request) {
   }
 
   try {
-    // Count sermons
     const sermonCount = await withTimeoutQuery(
-      () => db.orm.public.Sermon.where({ userId: authUser.id }).count(),
+      () => db.orm.public.Sermon
+        .where({ userId: authUser.id })
+        .count(),
       10_000,
       "sermon count"
     );
 
-    // Count saved notes
     const noteCount = await withTimeoutQuery(
-      () => db.orm.public.SavedNote.where({ userId: authUser.id }).count(),
+      () => db.orm.public.SavedNote
+        .where({ userId: authUser.id })
+        .count(),
       10_000,
       "note count"
     );
 
     return Response.json(
-      { sermons: sermonCount, notes: noteCount },
+      {
+        sermons: sermonCount,
+        notes: noteCount,
+      },
       { status: 200 }
     );
   } catch (error) {
     console.error("[stats] Database error:", error);
+
     return Response.json(
-      { sermons: 0, notes: 0 },
-      { status: 200 }
+      { error: "Failed to retrieve dashboard statistics." },
+      { status: 500 }
     );
   }
 }
 
-async function getAuthUser(request: Request): Promise<{ id: number; email: string } | null> {
-  const authHeader = request.headers.get("authorization");
+// ---------------------------------------------------------------------------
+// SAVE SERMON — Authenticated
+// ---------------------------------------------------------------------------
 
-  if (authHeader?.startsWith("Bearer ")) {
-    const payload = await verifyAccessToken(authHeader.slice(7));
-    if (payload) {
-      return { id: Number(payload.sub), email: payload.email };
-    }
-  }
-
-  // Fall back to refresh cookie
-  const cookies = request.headers.get("cookie") || "";
-  const refreshTokenMatch = cookies.match(new RegExp(`${JWT_COOKIE_NAME}=([^;]+)`));
-  if (refreshTokenMatch) {
-    return null; // Can't get user ID from cookie alone without verifying
-  }
-
-  return null;
-}
-
-async function handleSaveSermon(body: unknown, request: Request) {
-  interface SermonSaveMetadata {
-    videoId: string;
-    title: string;
-    speaker?: string;
-    duration?: string;
-    thumbnail?: string;
-    publishedAt?: string;
-  }
-
-  const safeBody = body as {
-    metadata?: SermonSaveMetadata;
-    transcript?: string;
-    transcriptionMethod?: string;
-  };
-  const { metadata, transcript } = safeBody;
-
-  // Get authenticated user
+async function handleSaveSermon(
+  body: unknown,
+  request: NextRequest
+) {
   const authUser = await getAuthUser(request);
 
   if (!authUser) {
     return Response.json(
-      { error: "You must be signed in to save sermons. Please sign in or create an account." },
+      { error: "You must be signed in to save sermons." },
       { status: 401 }
     );
   }
 
-  if (!metadata || !transcript) {
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    Array.isArray(body)
+  ) {
     return Response.json(
-      { error: "Missing sermon data to save." },
+      { error: "Invalid request body." },
       { status: 400 }
     );
   }
 
+  const safeBody = body as {
+    metadata?: {
+      videoId?: string;
+      title?: string;
+      speaker?: string;
+      duration?: string;
+      thumbnail?: string;
+      publishedAt?: string;
+    };
+    transcript?: string;
+    transcriptionMethod?: string;
+  };
+
+  const { metadata, transcript } = safeBody;
+
+  if (
+    !metadata ||
+    typeof metadata !== "object" ||
+    typeof metadata.videoId !== "string" ||
+    typeof metadata.title !== "string" ||
+    typeof transcript !== "string" ||
+    !transcript.trim()
+  ) {
+    return Response.json(
+      { error: "Invalid or incomplete sermon data." },
+      { status: 400 }
+    );
+  }
+
+  if (
+    (metadata.speaker !== undefined && typeof metadata.speaker !== "string") ||
+    (metadata.duration !== undefined && typeof metadata.duration !== "string") ||
+    (metadata.thumbnail !== undefined && typeof metadata.thumbnail !== "string") ||
+    (metadata.publishedAt !== undefined && typeof metadata.publishedAt !== "string") ||
+    (safeBody.transcriptionMethod !== undefined &&
+      typeof safeBody.transcriptionMethod !== "string")
+  ) {
+    return Response.json(
+      { error: "Invalid sermon metadata." },
+      { status: 400 }
+    );
+  }
+
+  const videoId = getYouTubeVideoId(
+    `https://www.youtube.com/watch?v=${metadata.videoId}`
+  );
+
+  const title = metadata.title.trim();
+
+  if (!videoId || !title) {
+    return Response.json(
+      { error: "Invalid YouTube video ID or sermon title." },
+      { status: 400 }
+    );
+  }
+
+  let publishedAt: string | undefined;
+
+  if (metadata.publishedAt) {
+    const date = new Date(metadata.publishedAt);
+
+    if (Number.isNaN(date.getTime())) {
+      return Response.json(
+        { error: "Invalid sermon publication date." },
+        { status: 400 }
+      );
+    }
+
+    publishedAt = date.toISOString();
+  }
+
   try {
-    // Check if this sermon (by youtubeVideoId + userId) already exists
+    // Check for an existing sermon belonging to this user
     const existing = await withTimeoutQuery(
       () => db.orm.public.Sermon.first({
-        youtubeVideoId: metadata.videoId,
+        youtubeVideoId: videoId,
         userId: authUser.id,
       }),
-      10_000, // 10s for DB query
+      10_000,
       "sermon existence check"
     );
 
     let sermon;
 
     if (existing) {
-      // Update existing sermon using builder pattern: .where().update()
+      // Update only this user's sermon
       sermon = await withTimeoutQuery(
         () => db.orm.public.Sermon
-          .where({ id: existing.id })
+          .where({
+            id: existing.id,
+            userId: authUser.id,
+          })
           .update({
-            title: metadata.title,
+            title,
             speaker: metadata.speaker || "Unknown",
             transcript,
-            transcriptionMethod: safeBody.transcriptionMethod || "DETERMINISTIC",
+            transcriptionMethod:
+              safeBody.transcriptionMethod || "DETERMINISTIC",
             duration: metadata.duration || undefined,
             thumbnailUrl: metadata.thumbnail || undefined,
-            publishedAt: metadata.publishedAt ? String(new Date(metadata.publishedAt)) : undefined,
-        }),
-        10_000, // 10s for DB update
+            publishedAt,
+          }),
+        10_000,
         "sermon update"
       );
     } else {
-      // Create new sermon — fields directly, no data wrapper
+      // Create a new sermon for this user
       sermon = await withTimeoutQuery(
         () => db.orm.public.Sermon.create({
           userId: authUser.id,
-          youtubeUrl: `https://www.youtube.com/watch?v=${metadata.videoId}`,
-          youtubeVideoId: metadata.videoId,
-          title: metadata.title,
+          youtubeUrl: `https://www.youtube.com/watch?v=${videoId}`,
+          youtubeVideoId: videoId,
+          title,
           speaker: metadata.speaker || "Unknown",
           transcript,
-          transcriptionMethod: safeBody.transcriptionMethod || "DETERMINISTIC",
+          transcriptionMethod:
+            safeBody.transcriptionMethod || "DETERMINISTIC",
           status: "ready",
           duration: metadata.duration || undefined,
           thumbnailUrl: metadata.thumbnail || undefined,
-          publishedAt: metadata.publishedAt ? String(new Date(metadata.publishedAt)) : undefined,
+          publishedAt,
         }),
-        10_000, // 10s for DB create
+        10_000,
         "sermon create"
       );
     }
 
-    console.log(`[save] Sermon ${existing ? "updated" : "saved"} for user ${authUser.id}:`, metadata.title);
+    if (!sermon) {
+      throw new Error("Sermon could not be saved.");
+    }
+
+    console.log(
+      `[save] Sermon ${existing ? "updated" : "saved"} for user ${authUser.id}:`,
+      title
+    );
 
     return Response.json(
-      { message: "Sermon saved successfully.", sermonId: sermon!.id },
+      {
+        message: "Sermon saved successfully.",
+        sermonId: sermon.id,
+      },
       { status: 200 }
     );
   } catch (error) {
     console.error("[save] Database error:", error);
+
     return Response.json(
       { error: "Failed to save sermon to database." },
       { status: 500 }
@@ -440,7 +577,14 @@ async function handleSaveSermon(body: unknown, request: Request) {
   }
 }
 
-async function handleGetSermon(request: Request, sermonId: number) {
+// ---------------------------------------------------------------------------
+// GET SERMON — Retrieve one sermon belonging to the authenticated user
+// ---------------------------------------------------------------------------
+
+async function handleGetSermon(
+  request: NextRequest,
+  sermonId: number
+) {
   const authUser = await getAuthUser(request);
 
   if (!authUser) {
@@ -451,7 +595,6 @@ async function handleGetSermon(request: Request, sermonId: number) {
   }
 
   try {
-    // Fetch the sermon by ID, ensuring it belongs to this user
     const sermon = await withTimeoutQuery(
       () => db.orm.public.Sermon.first({
         id: sermonId,
@@ -468,10 +611,12 @@ async function handleGetSermon(request: Request, sermonId: number) {
       );
     }
 
-    // Fetch associated saved notes for this sermon
     const notes = await withTimeoutQuery(
       () => db.orm.public.SavedNote
-        .where({ sermonId: sermonId, userId: authUser.id })
+        .where({
+          sermonId,
+          userId: authUser.id,
+        })
         .orderBy((n) => n.createdAt.desc())
         .all(),
       10_000,
@@ -479,34 +624,38 @@ async function handleGetSermon(request: Request, sermonId: number) {
     );
 
     return Response.json(
-      { sermon: {
-        id: sermon.id,
-        title: sermon.title,
-        speaker: sermon.speaker,
-        youtubeUrl: sermon.youtubeUrl,
-        youtubeVideoId: sermon.youtubeVideoId,
-        transcript: sermon.transcript,
-        transcriptionMethod: sermon.transcriptionMethod,
-        duration: sermon.duration,
-        thumbnailUrl: sermon.thumbnailUrl,
-        publishedAt: sermon.publishedAt,
-        status: sermon.status,
-        createdAt: sermon.createdAt,
-        updatedAt: sermon.updatedAt,
+      {
+        sermon: {
+          id: sermon.id,
+          title: sermon.title,
+          speaker: sermon.speaker,
+          youtubeUrl: sermon.youtubeUrl,
+          youtubeVideoId: sermon.youtubeVideoId,
+          transcript: sermon.transcript,
+          transcriptionMethod: sermon.transcriptionMethod,
+          duration: sermon.duration,
+          thumbnailUrl: sermon.thumbnailUrl,
+          publishedAt: sermon.publishedAt,
+          status: sermon.status,
+          createdAt: sermon.createdAt,
+          updatedAt: sermon.updatedAt,
+        },
+
+        notes: notes.map((note) => ({
+          id: note.id,
+          content: note.content,
+          customTitle: note.customTitle,
+          tags: note.tags,
+          isPublic: note.isPublic,
+          createdAt: note.createdAt,
+          updatedAt: note.updatedAt,
+        })),
       },
-      notes: notes.map((n) => ({
-        id: n.id,
-        content: n.content,
-        customTitle: n.customTitle,
-        tags: n.tags,
-        isPublic: n.isPublic,
-        createdAt: n.createdAt,
-        updatedAt: n.updatedAt,
-      }))},
       { status: 200 }
     );
   } catch (error) {
     console.error("[get] Database error:", error);
+
     return Response.json(
       { error: "Failed to fetch sermon." },
       { status: 500 }
@@ -514,7 +663,11 @@ async function handleGetSermon(request: Request, sermonId: number) {
   }
 }
 
-async function handleListSermons(request: Request) {
+// ---------------------------------------------------------------------------
+// LIST SERMONS — Retrieve all sermons belonging to the authenticated user
+// ---------------------------------------------------------------------------
+
+async function handleListSermons(request: NextRequest) {
   const authUser = await getAuthUser(request);
 
   if (!authUser) {
@@ -525,33 +678,35 @@ async function handleListSermons(request: Request) {
   }
 
   try {
-    // Get all sermons for this user, ordered by most recent
     const sermons = await withTimeoutQuery(
       () => db.orm.public.Sermon
         .where({ userId: authUser.id })
         .orderBy((s) => s.createdAt.desc())
         .all(),
-      10_000, // 10s for DB query
+      10_000,
       "sermon list"
     );
 
     return Response.json(
-      { sermons: sermons.map((s) => ({
-        id: s.id,
-        title: s.title,
-        speaker: s.speaker,
-        youtubeUrl: s.youtubeUrl,
-        transcriptionMethod: s.transcriptionMethod,
-        createdAt: s.createdAt,
-        updatedAt: s.updatedAt,
-      }))},
+      {
+        sermons: sermons.map((sermon) => ({
+          id: sermon.id,
+          title: sermon.title,
+          speaker: sermon.speaker,
+          youtubeUrl: sermon.youtubeUrl,
+          transcriptionMethod: sermon.transcriptionMethod,
+          createdAt: sermon.createdAt,
+          updatedAt: sermon.updatedAt,
+        })),
+      },
       { status: 200 }
     );
   } catch (error) {
     console.error("[list] Database error:", error);
+
     return Response.json(
-      { sermons: [] },
-      { status: 200 }
+      { error: "Failed to retrieve sermons." },
+      { status: 500 }
     );
   }
 }

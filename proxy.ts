@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyAccessToken, JWT_COOKIE_NAME } from "@/app/lib/jwt";
+import { verifyAccessToken, verifyRefreshToken, JWT_COOKIE_NAME,} from "@/app/lib/jwt";
 
 // Routes that don't require authentication
 const publicPaths = [
@@ -38,15 +38,14 @@ export async function proxy(request: NextRequest) {
     }
 
     // Fall back to refresh cookie for browser clients
-    if (!isAuthenticated) {
-      const refreshToken = request.cookies.get(JWT_COOKIE_NAME)?.value;
-      if (refreshToken) {
-        // We can't easily verify the refresh token here without making an API call,
-        // so we'll let the API routes handle the actual auth check.
-        // The dashboard pages themselves will show login state via client-side auth context.
-        isAuthenticated = true; // Trust the cookie for SSR redirect purposes
-      }
-    }
+if (!isAuthenticated) {
+  const refreshToken = request.cookies.get(JWT_COOKIE_NAME)?.value;
+
+  if (refreshToken) {
+    const payload = await verifyRefreshToken(refreshToken);
+    isAuthenticated = !!payload;
+  }
+}
 
     if (!isAuthenticated) {
       // Redirect to home page (login/register available there)
