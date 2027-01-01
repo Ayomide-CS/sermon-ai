@@ -19,6 +19,7 @@ export default function SavedNotes() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchNotes = useCallback(async () => {
     try {
@@ -43,6 +44,45 @@ export default function SavedNotes() {
       setLoading(false);
     }
   }, []);
+
+
+  const handleDeleteNote = async (noteId: number) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this note? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setDeletingId(noteId);
+    setError("");
+
+    const accessToken = localStorage.getItem("sermon_ai_access_token");
+
+    const res = await fetch(`/api/notes?id=${noteId}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to delete note.");
+    }
+
+    setNotes((prevNotes) =>
+      prevNotes.filter((note) => note.id !== noteId)
+    );
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : "Failed to delete note."
+    );
+  } finally {
+    setDeletingId(null);
+  }
+};
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -107,6 +147,23 @@ export default function SavedNotes() {
                 )}
               </div>
               
+              <button
+            onClick={() => handleDeleteNote(note.id)}
+            disabled={deletingId === note.id}
+            style={{
+              border: "1px solid var(--line)",
+              background: "transparent",
+              color: "#dc2626",
+              padding: "0.45rem 0.75rem",
+              borderRadius: "0.5rem",
+              cursor: deletingId === note.id ? "not-allowed" : "pointer",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              opacity: deletingId === note.id ? 0.6 : 1,
+            }}
+          >
+            {deletingId === note.id ? "Deleting..." : "Delete"}
+          </button>
               <p 
                 style={{ 
                   color: "var(--ink-muted)", 

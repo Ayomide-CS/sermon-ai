@@ -38,7 +38,6 @@ export async function POST(request: NextRequest) {
   return handleCreateNote(await request.json(), request);
 }
 
-
 // ---------------------------------------------------------------------------
 // DELETE — Delete a user's saved note (authenticated)
 // ---------------------------------------------------------------------------

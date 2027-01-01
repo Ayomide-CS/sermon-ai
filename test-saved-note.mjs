@@ -16,12 +16,47 @@ async function testUpdateNote() {
   });
 
   const loginData = await loginResponse.json();
-
+  
   if (!loginResponse.ok) {
     throw new Error(loginData.error || "Login failed.");
   }
-
+  const accessToken = loginData.accessToken;
   console.log("Login successful!");
+
+// 1. Create a temporary note
+const createResponse = await fetch(
+  "http://localhost:3000/api/notes?action=create",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      content: "Temporary note for DELETE endpoint testing.",
+      customTitle: "DELETE Test",
+      tags: ["testing"],
+    }),
+  }
+);
+
+const createdNote = await createResponse.json();
+
+console.log("Create:", createResponse.status, createdNote);
+
+// 2. Delete the newly created note
+const deleteResponse = await fetch(
+  `http://localhost:3000/api/notes?id=${createdNote.noteId}`,
+  {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  }
+);
+
+console.log("Delete:", deleteResponse.status);
+console.log("Delete response:", await deleteResponse.json());
 
   // Update note
   const updateResponse = await fetch(
