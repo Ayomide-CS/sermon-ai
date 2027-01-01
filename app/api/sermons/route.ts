@@ -363,26 +363,32 @@ async function handleGetStats(request: NextRequest) {
   }
 
   try {
-    const sermonCount = await withTimeoutQuery(
-      () => db.orm.public.Sermon
-        .where({ userId: authUser.id })
-        .count(),
+    const sermonResult = await withTimeoutQuery(
+      () =>
+        db.orm.public.Sermon
+          .where({ userId: authUser.id })
+          .aggregate((agg) => ({
+            total: agg.count(),
+          })),
       10_000,
       "sermon count"
     );
 
-    const noteCount = await withTimeoutQuery(
-      () => db.orm.public.SavedNote
-        .where({ userId: authUser.id })
-        .count(),
+    const noteResult = await withTimeoutQuery(
+      () =>
+        db.orm.public.SavedNote
+          .where({ userId: authUser.id })
+          .aggregate((agg) => ({
+            total: agg.count(),
+          })),
       10_000,
       "note count"
     );
 
     return Response.json(
       {
-        sermons: sermonCount,
-        notes: noteCount,
+        sermons: sermonResult.total,
+        notes: noteResult.total,
       },
       { status: 200 }
     );
