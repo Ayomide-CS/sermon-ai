@@ -1,11 +1,12 @@
-import { verifyAccessToken, JWT_COOKIE_NAME } from "@/app/lib/jwt";
+import { getCurrentUser as getAuthUser } from "@/app/lib/auth";
+import { NextRequest } from "next/server";
 import { db } from "@/src/prisma/db";
 
 // ---------------------------------------------------------------------------
 // GET — List user's saved notes (authenticated)
 // ---------------------------------------------------------------------------
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
 // POST — Create or update a saved note (authenticated)
 // ---------------------------------------------------------------------------
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
 
@@ -37,31 +38,66 @@ export async function POST(request: Request) {
   return handleCreateNote(await request.json(), request);
 }
 
+
+// ---------------------------------------------------------------------------
+// DELETE — Delete a user's saved note (authenticated)
+// ---------------------------------------------------------------------------
+
+export async function DELETE(request: NextRequest) {
+  const url = new URL(request.url);
+  const id = Number(url.searchParams.get("id"));
+
+  const authUser = await getAuthUser(request);
+
+  if (!authUser) {
+    return Response.json(
+      { error: "You must be signed in." },
+      { status: 401 }
+    );
+  }
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return Response.json(
+      { error: "A valid note ID is required." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const deletedNote = await db.orm.public.SavedNote
+      .where({
+        id,
+        userId: authUser.id,
+      })
+      .delete();
+
+    if (!deletedNote) {
+      return Response.json(
+        { error: "Note not found." },
+        { status: 404 }
+      );
+    }
+
+    console.log(`[note] Deleted for user ${authUser.id}:`, id);
+
+    return Response.json(
+      { message: "Note deleted successfully." },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("[note] Delete error:", error);
+
+    return Response.json(
+      { error: "Failed to delete note." },
+      { status: 500 }
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Internal handlers
 // ---------------------------------------------------------------------------
-
-async function getAuthUser(request: Request): Promise<{ id: number; email: string } | null> {
-  const authHeader = request.headers.get("authorization");
-
-  if (authHeader?.startsWith("Bearer ")) {
-    const payload = await verifyAccessToken(authHeader.slice(7));
-    if (payload) {
-      return { id: Number(payload.sub), email: payload.email };
-    }
-  }
-
-  // Fall back to refresh cookie
-  const cookies = request.headers.get("cookie") || "";
-  const refreshTokenMatch = cookies.match(new RegExp(`${JWT_COOKIE_NAME}=([^;]+)`));
-  if (refreshTokenMatch) {
-    return null; // Can't get user ID from cookie alone without verifying
-  }
-
-  return null;
-}
-
-async function handleCreateNote(body: unknown, request: Request) {
+async function handleCreateNote(body: unknown, request: NextRequest) {
   const safeBody = body as {
     content?: string;
     sermonId?: number | null;
@@ -112,7 +148,7 @@ async function handleCreateNote(body: unknown, request: Request) {
   }
 }
 
-async function handleUpdateNote(body: unknown, request: Request) {
+async function handleUpdateNote(body: unknown, request: NextRequest) {
   const safeBody = body as { id?: number; content?: string; customTitle?: string; tags?: string[] };
   const { id, content, customTitle, tags } = safeBody;
 
@@ -137,12 +173,15 @@ async function handleUpdateNote(body: unknown, request: Request) {
 
     // Builder pattern: .where().update()
     await db.orm.public.SavedNote
-      .where({ id })
-      .update({
-        content: content || existing.content,
-        customTitle: customTitle !== undefined ? customTitle : undefined,
-        tags: tags || existing.tags,
-      });
+    .where({
+      id,
+      userId: authUser.id,
+    })
+    .update({
+      content: content || existing.content,
+      customTitle: customTitle !== undefined ? customTitle : undefined,
+      tags: tags || existing.tags,
+    });
 
     return Response.json(
       { message: "Note updated successfully." },
@@ -157,7 +196,7 @@ async function handleUpdateNote(body: unknown, request: Request) {
   }
 }
 
-async function handleListNotes(request: Request) {
+async function handleListNotes(request: NextRequest) {
   const authUser = await getAuthUser(request);
 
   if (!authUser) {
@@ -187,10 +226,11 @@ async function handleListNotes(request: Request) {
       { status: 200 }
     );
   } catch (error) {
-    console.error("[note] Database error:", error);
-    return Response.json(
-      { notes: [] },
-      { status: 200 }
-    );
-  }
+  console.error("[note] Database error:", error);
+
+  return Response.json(
+    { error: "Failed to retrieve saved notes." },
+    { status: 500 }
+  );
+}
 }
