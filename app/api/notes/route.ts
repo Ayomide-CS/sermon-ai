@@ -148,8 +148,15 @@ async function handleCreateNote(body: unknown, request: NextRequest) {
 }
 
 async function handleUpdateNote(body: unknown, request: NextRequest) {
-  const safeBody = body as { id?: number; content?: string; customTitle?: string; tags?: string[] };
-  const { id, content, customTitle, tags } = safeBody;
+  const safeBody = body as {
+    id?: number;
+    content?: string;
+    customTitle?: string;
+    tags?: string[];
+    isPinned?: boolean;
+  };
+
+  const { id, content, customTitle, tags, isPinned } = safeBody;
 
   const authUser = await getAuthUser(request);
 
@@ -161,7 +168,10 @@ async function handleUpdateNote(body: unknown, request: NextRequest) {
   }
 
   try {
-    const existing = await db.orm.public.SavedNote.first({ id, userId: authUser.id });
+    const existing = await db.orm.public.SavedNote.first({
+      id,
+      userId: authUser.id,
+    });
 
     if (!existing) {
       return Response.json(
@@ -170,17 +180,35 @@ async function handleUpdateNote(body: unknown, request: NextRequest) {
       );
     }
 
-    // Builder pattern: .where().update()
+    const updateData: {
+      content?: string;
+      customTitle?: string | null;
+      tags?: string[];
+      isPinned?: boolean;
+    } = {};
+
+    if (content !== undefined) {
+      updateData.content = content;
+    }
+
+    if (customTitle !== undefined) {
+      updateData.customTitle = customTitle;
+    }
+
+    if (tags !== undefined) {
+      updateData.tags = tags;
+    }
+
+    if (isPinned !== undefined) {
+      updateData.isPinned = isPinned;
+    }
+
     await db.orm.public.SavedNote
-    .where({
-      id,
-      userId: authUser.id,
-    })
-    .update({
-      content: content || existing.content,
-      customTitle: customTitle !== undefined ? customTitle : undefined,
-      tags: tags || existing.tags,
-    });
+      .where({
+        id,
+        userId: authUser.id,
+      })
+      .update(updateData);
 
     return Response.json(
       { message: "Note updated successfully." },
@@ -188,6 +216,7 @@ async function handleUpdateNote(body: unknown, request: NextRequest) {
     );
   } catch (error) {
     console.error("[note] Database error:", error);
+
     return Response.json(
       { error: "Failed to update note." },
       { status: 500 }
@@ -219,6 +248,7 @@ async function handleListNotes(request: NextRequest) {
         tags: n.tags,
         sermonId: n.sermonId,
         isPublic: n.isPublic,
+        isPinned: n.isPinned,
         createdAt: n.createdAt,
         updatedAt: n.updatedAt,
       }))},

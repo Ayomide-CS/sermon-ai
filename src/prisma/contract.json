@@ -51,6 +51,13 @@
                   "kind": "scalar"
                 }
               },
+              "isPinned": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "isPublic": {
                 "nullable": false,
                 "type": {
@@ -137,6 +144,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "isPinned": {
+                  "column": "isPinned"
                 },
                 "isPublic": {
                   "column": "isPublic"
@@ -499,6 +509,15 @@
                   },
                   "nullable": false
                 },
+                "isPinned": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "isPublic": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -793,7 +812,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "89ab85a10f90b5f795a47c29ada271d0264e0b8406b07385d997c68187ffe454"
+    "storageHash": "9e274dff6be280fb1eca4afdc0d35d9b7305b0310a9e896ace75f01c61223eab"
   },
   "execution": {
     "executionHash": "5d345b0dbff12d99196d6fbc013ae417a48af1afa4d91fcaab2ba4740e61b4e2",

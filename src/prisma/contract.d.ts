@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'89ab85a10f90b5f795a47c29ada271d0264e0b8406b07385d997c68187ffe454'>;
+  StorageHashBase<'9e274dff6be280fb1eca4afdc0d35d9b7305b0310a9e896ace75f01c61223eab'>;
 export type ExecutionHash =
   ExecutionHashBase<'5d345b0dbff12d99196d6fbc013ae417a48af1afa4d91fcaab2ba4740e61b4e2'>;
 export type ProfileHash =
@@ -275,6 +275,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['SavedNote']['createdAt'];
     customTitle: FieldOutputTypes['public']['SavedNote']['customTitle'];
     id: FieldOutputTypes['public']['SavedNote']['id'];
+    isPinned: FieldOutputTypes['public']['SavedNote']['isPinned'];
     isPublic: FieldOutputTypes['public']['SavedNote']['isPublic'];
     sermonId: FieldOutputTypes['public']['SavedNote']['sermonId'];
     tags: FieldOutputTypes['public']['SavedNote']['tags'];
@@ -371,6 +372,16 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly isPinned: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
                   readonly many: false;
                 };
@@ -664,6 +675,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly isPinned: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly isPublic: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -720,6 +735,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly customTitle: { readonly column: 'customTitle' };
                 readonly id: { readonly column: 'id' };
+                readonly isPinned: { readonly column: 'isPinned' };
                 readonly isPublic: { readonly column: 'isPublic' };
                 readonly sermonId: { readonly column: 'sermonId' };
                 readonly tags: { readonly column: 'tags' };

@@ -45,6 +45,13 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
   const [error, setError] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("overview");
   const [showTranscript, setShowTranscript] = useState(false);
+  const [showNoteForm, setShowNoteForm] = useState(false);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [noteTags, setNoteTags] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteError, setNoteError] = useState("");
+  
 
   const fetchSermon = useCallback(async () => {
     try {

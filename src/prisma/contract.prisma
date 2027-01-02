@@ -48,6 +48,7 @@ model SavedNote {
   content     String
   tags        String[]             @default([])
   isPublic    Boolean
+  isPinned    Boolean               @default(false)
   createdAt   TimestamptzString    @default(now())
   updatedAt   temporal.updatedAt()
 
