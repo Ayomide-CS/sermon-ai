@@ -319,7 +319,7 @@ const handleCreateNote = async () => {
 
   if (loading) {
     return (
-      <div>
+      <div className="notes-layout">
         <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.25rem)", letterSpacing: "-0.045em", marginBottom: "0.5rem" }}>
           Saved Notes
         </h1>
@@ -329,18 +329,11 @@ const handleCreateNote = async () => {
   }
 
   return (
-    <div>
+    <div className="notes-layout">
       <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: "1rem",
-        flexWrap: "wrap",
-        marginBottom: "0.75rem",
-      }}
-    >
-  <h1 style={{ margin: 0 }}>Saved Notes</h1>
+        className="notes-heading"
+      >
+  <h1>Saved Notes</h1>
 
   <button
     type="button"
@@ -349,29 +342,14 @@ const handleCreateNote = async () => {
       setError("");
     }}
     disabled={editingId !== null}
-    style={{
-      background: "var(--accent)",
-      color: "#ffffff",
-      border: "1px solid var(--accent)",
-      padding: "0.7rem 1rem",
-      borderRadius: "0.6rem",
-      cursor: "pointer",
-      fontSize: "0.85rem",
-      fontWeight: 600,
-    }}
+    className="btn btn--accent"
   >
     {showCreateForm ? "Close Form" : "+ Create Note"}
   </button>
 </div>
 
 <div
-  style={{
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-    gap: "1rem",
-    marginTop: "1.5rem",
-    marginBottom: "2rem",
-  }}
+  className="notes-stat-grid"
 >
   {[
     { label: "Total Notes", value: totalNotes },
@@ -380,179 +358,83 @@ const handleCreateNote = async () => {
   ].map((stat) => (
     <div
       key={stat.label}
-      style={{
-        padding: "1.25rem",
-        border: "1px solid var(--line)",
-        borderRadius: "1rem",
-        background: "var(--card)",
-      }}
+      className="notes-stat-card"
     >
-      <p
-        style={{
-          margin: 0,
-          color: "var(--muted)",
-          fontSize: "0.85rem",
-          fontWeight: 600,
-        }}
-      >
+      <p className="notes-stat-label">
         {stat.label}
       </p>
 
-      <h2
-        style={{
-          margin: "0.5rem 0 0",
-          fontSize: "2rem",
-          color: "var(--text)",
-        }}
-      >
+      <h2 className="notes-stat-value">
         {stat.value}
       </h2>
     </div>
   ))}
 </div>
 
-      <p style={{ color: "var(--ink-muted)", marginBottom: "2rem" }}>Your personal reflections and study notes.</p>
+      <p className="notes-description">Your personal reflections and study notes.</p>
 
-  <div
-  style={{
-    display: "flex",
-    gap: "0.75rem",
-    margin: "1.25rem 0",
-    flexWrap: "wrap",
-    alignItems: "center",
-  }}
->
-  {/* Search */}
-  <input
-    type="search"
-    value={searchQuery}
-    onChange={(e) => setSearchQuery(e.target.value)}
-    placeholder="Search notes by title, content or tags..."
-    style={{
-      flex: 1,
-      minWidth: "220px",
-      padding: "0.85rem 1rem",
-      border: "1px solid var(--line)",
-      borderRadius: "0.65rem",
-      background: "var(--surface)",
-      color: "var(--ink)",
-      fontSize: "0.9rem",
-      boxSizing: "border-box",
-    }}
-  />
+  <div className="notes-toolbar">
+    <input
+      className="notes-input notes-search"
+      type="search"
+      value={searchQuery}
+      onChange={(e) => setSearchQuery(e.target.value)}
+      placeholder="Search notes by title, content or tags..."
+    />
 
-  <div
-  style={{
-    display: "flex",
-    gap: "0.5rem",
-    flexWrap: "wrap",
-    marginTop: "1rem",
-    marginBottom: "1rem",
-  }}
->
-  <div
-  style={{
-    display: "flex",
-    gap: "0.6rem",
-    flexWrap: "wrap",
-    marginTop: "1rem",
-    marginBottom: "1.5rem",
-  }}
->
-  {[
-    { label: "All Notes", value: "all" },
-    { label: "📌 Pinned", value: "pinned" },
-    { label: "Unpinned", value: "unpinned" },
-  ].map((filter) => (
-    <button
-      key={filter.value}
-      onClick={() =>
-        setPinFilter(
-          filter.value as "all" | "pinned" | "unpinned"
-        )
-      }
-      style={{
-        padding: "0.55rem 1rem",
-        borderRadius: "999px",
-        border: "1px solid var(--line)",
-        background:
-          pinFilter === filter.value
-            ? "var(--accent)"
-            : "transparent",
-        color:
-          pinFilter === filter.value
-            ? "#ffffff"
-            : "var(--text)",
-        fontWeight: 600,
-        fontSize: "0.85rem",
-        cursor: "pointer",
-        transition: "all 0.2s ease",
-      }}
+    <select
+      className="notes-input notes-select"
+      value={selectedTag}
+      onChange={(e) => setSelectedTag(e.target.value)}
     >
-      {filter.label}
-    </button>
-  ))}
-</div>
-</div>
+      <option value="">All Tags</option>
+      {availableTags.map((tag) => (
+        <option key={tag} value={tag}>
+          {tag}
+        </option>
+      ))}
+    </select>
 
-  {/* Tag filter */}
-  <select
-    value={selectedTag}
-    onChange={(e) => setSelectedTag(e.target.value)}
-    style={{
-      minWidth: "170px",
-      padding: "0.85rem",
-      border: "1px solid var(--line)",
-      borderRadius: "0.65rem",
-      background: "var(--surface)",
-      color: "var(--ink)",
-      fontSize: "0.9rem",
-    }}
-  >
-    <option value="">All Tags</option>
+  </div>
 
-    {availableTags.map((tag) => (
-      <option key={tag} value={tag}>
-        {tag}
-      </option>
+  <div className="notes-filter-list">
+    {[
+      { label: "All Notes", value: "all" },
+      { label: "📌 Pinned", value: "pinned" },
+      { label: "Unpinned", value: "unpinned" },
+    ].map((filter) => (
+      <button
+        key={filter.value}
+        type="button"
+        className="notes-filter-button"
+        aria-pressed={pinFilter === filter.value}
+        onClick={() =>
+          setPinFilter(
+            filter.value as "all" | "pinned" | "unpinned"
+          )
+        }
+      >
+        {filter.label}
+      </button>
     ))}
-  </select>
-
-  {/* Clear filters */}
-  {(searchQuery || selectedTag) && (
-    <button
-      type="button"
-      onClick={() => {
-        setSearchQuery("");
-        setSelectedTag("");
-      }}
-      style={{
-        padding: "0.85rem 1rem",
-        border: "1px solid var(--line)",
-        borderRadius: "0.65rem",
-        background: "transparent",
-        color: "var(--ink)",
-        fontSize: "0.85rem",
-        fontWeight: 600,
-        cursor: "pointer",
-      }}
-    >
-      Clear Filters
-    </button>
-  )}
-</div>
+    {(searchQuery || selectedTag || pinFilter !== "all") && (
+      <button
+        type="button"
+        className="notes-filter-button"
+        onClick={() => {
+          setSearchQuery("");
+          setSelectedTag("");
+          setPinFilter("all");
+        }}
+      >
+        Clear Filters
+      </button>
+    )}
+  </div>
 
       {showCreateForm && (
   <div
-    style={{
-      background: "var(--surface)",
-      border: "1px solid var(--line)",
-      borderRadius: "0.85rem",
-      padding: "1.25rem",
-      marginBottom: "1.5rem",
-      display: "grid",
-      gap: "1rem",
-    }}
+    className="note-form-panel"
   >
     <div>
       <h3 style={{ margin: "0 0 0.35rem" }}>Create a New Note</h3>
@@ -566,18 +448,11 @@ const handleCreateNote = async () => {
       <label htmlFor="new-note-title">Title (optional)</label>
       <input
         id="new-note-title"
+        className="note-form-control"
         type="text"
         value={newTitle}
         onChange={(e) => setNewTitle(e.target.value)}
         placeholder="e.g. Lessons on Faith"
-        style={{
-          width: "100%",
-          padding: "0.75rem",
-          border: "1px solid var(--line)",
-          borderRadius: "0.5rem",
-          marginTop: "0.4rem",
-          boxSizing: "border-box",
-        }}
       />
     </div>
 
@@ -586,21 +461,11 @@ const handleCreateNote = async () => {
       <label htmlFor="new-note-content">Note Content</label>
       <textarea
         id="new-note-content"
+        className="note-form-control note-form-control--textarea"
         value={newContent}
         onChange={(e) => setNewContent(e.target.value)}
         placeholder="Write your thoughts here..."
         rows={7}
-        style={{
-          width: "100%",
-          padding: "0.75rem",
-          border: "1px solid var(--line)",
-          borderRadius: "0.5rem",
-          marginTop: "0.4rem",
-          boxSizing: "border-box",
-          resize: "vertical",
-          fontFamily: "inherit",
-          lineHeight: 1.6,
-        }}
       />
     </div>
 
@@ -609,18 +474,11 @@ const handleCreateNote = async () => {
       <label htmlFor="new-note-tags">Tags (separate with commas)</label>
       <input
         id="new-note-tags"
+        className="note-form-control"
         type="text"
         value={newTags}
         onChange={(e) => setNewTags(e.target.value)}
         placeholder="faith, prayer, obedience"
-        style={{
-          width: "100%",
-          padding: "0.75rem",
-          border: "1px solid var(--line)",
-          borderRadius: "0.5rem",
-          marginTop: "0.4rem",
-          boxSizing: "border-box",
-        }}
       />
     </div>
 
@@ -628,25 +486,16 @@ const handleCreateNote = async () => {
     <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
       <button
         type="button"
+        className="btn btn--accent"
         onClick={handleCreateNote}
         disabled={creating}
-        style={{
-          background: "var(--accent)",
-          color: "#ffffff",
-          border: "1px solid var(--accent)",
-          padding: "0.7rem 1.1rem",
-          borderRadius: "0.5rem",
-          cursor: creating ? "not-allowed" : "pointer",
-          fontSize: "0.85rem",
-          fontWeight: 600,
-          opacity: creating ? 0.7 : 1,
-        }}
       >
         {creating ? "Saving..." : "Save Note"}
       </button>
 
       <button
         type="button"
+        className="btn btn--ghost"
         onClick={() => {
           setShowCreateForm(false);
           setNewTitle("");
@@ -655,16 +504,6 @@ const handleCreateNote = async () => {
           setError("");
         }}
         disabled={creating}
-        style={{
-          background: "transparent",
-          color: "var(--ink)",
-          border: "1px solid var(--line)",
-          padding: "0.7rem 1.1rem",
-          borderRadius: "0.5rem",
-          cursor: creating ? "not-allowed" : "pointer",
-          fontSize: "0.85rem",
-          fontWeight: 600,
-        }}
       >
         Cancel
       </button>
@@ -677,191 +516,89 @@ const handleCreateNote = async () => {
       )}
 
       {notes.length === 0 ? (
-  <div
-    style={{
-      textAlign: "center",
-      padding: "3rem 1rem",
-      border: "1px dashed var(--line)",
-      borderRadius: "0.85rem",
-    }}
-  >
+  <div className="notes-empty">
     <h3>No saved notes yet</h3>
     <p style={{ color: "var(--ink-muted)" }}>
       Start capturing your thoughts, reflections and study notes.
     </p>
     <button
       type="button"
+      className="btn btn--accent"
       onClick={() => setShowCreateForm(true)}
     >
       + Create Your First Note
     </button>
   </div>
 ) : filteredNotes.length === 0 ? (
-  <div
-    style={{
-      textAlign: "center",
-      padding: "3rem 1rem",
-      border: "1px dashed var(--line)",
-      borderRadius: "0.85rem",
-    }}
-  >
+  <div className="notes-empty">
     <h3>No matching notes found</h3>
     <p style={{ color: "var(--ink-muted)" }}>
       Try another search term or clear your search.
     </p>
     <button
       type="button"
+      className="btn btn--ghost"
       onClick={() => setSearchQuery("")}
     >
       Clear Search
     </button>
   </div>
 ) : (
-  <div style={{ display: "grid", gap: "1rem" }}>
+  <div className="note-list">
     {sortedNotes.map((note) => (
-            <div
-              key={note.id}
-              style={{
-                background: "var(--paper)",
-                border: "1px solid var(--line)",
-                borderRadius: "1.25rem",
-                padding: "1.5rem",
-                transition: "box-shadow 160ms ease",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.boxShadow = "var(--shadow)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.boxShadow = "none"; }}
-            >
-              <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "1rem",
-            flexWrap: "wrap",
-            marginBottom: "1rem",
-          }}
-        >
+      <article key={note.id} className="note-card">
+        <div className="note-card__header">
           <div style={{ flex: 1, minWidth: "180px" }}>
-            <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "0.5rem",
-          flexWrap: "wrap",
-        }}
-            >
-        <h3 style={{ margin: 0 }}>
-          {note.customTitle || `Note #${note.id}`}
-        </h3>
-
-        {note.isPinned && (
-          <span
-            style={{
-              fontSize: "0.7rem",
-              fontWeight: 700,
-              color: "var(--accent-dark)",
-              background: "var(--accent)",
-              padding: "0.25rem 0.6rem",
-              borderRadius: "999px",
-            }}
-          >
-            📌 PINNED
-          </span>
-        )}
-      </div>
-
-      {note.sermonId && (
-      <Link
-          href={`/sermons/${note.sermonId}`}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.4rem",
-            marginTop: "1rem",
-            color: "var(--accent-dark)",
-            fontSize: "0.85rem",
-            fontWeight: 600,
-            textDecoration: "none",
-          }}
-        >
-          📖 View Original Sermon →
-        </Link>
-      )}
+            <div className="note-card__identity">
+              <h3 className="note-card__title">
+                {note.customTitle || `Note #${note.id}`}
+              </h3>
+              {note.isPinned && (
+                <span className="note-card__pin-badge">📌 PINNED</span>
+              )}
+            </div>
             {note.sermonId && (
               <Link
                 href={`/sermons/${note.sermonId}`}
-                style={{
-                  display: "inline-block",
-                  marginTop: "0.4rem",
-                  fontSize: "0.8rem",
-                }}
+                className="note-card__sermon-link"
               >
-                View Sermon
+                📖 View Original Sermon →
               </Link>
             )}
           </div>
 
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            {/* Edit button */}
+          <div className="note-card__actions">
             <button
+              type="button"
+              className="note-card__action"
               onClick={() => handleEditNote(note)}
               disabled={editingId !== null || deletingId === note.id}
-              style={{
-                border: "1px solid var(--line)",
-                background: "transparent",
-                color: "var(--accent-dark)",
-                padding: "0.45rem 0.75rem",
-                borderRadius: "0.5rem",
-                cursor: "pointer",
-                fontSize: "0.8rem",
-                fontWeight: 600,
-                }}
-             >
+            >
               Edit
-          </button>
+            </button>
 
-    {/* Pin / Unpin button */}
-      <button
+            <button
+          type="button"
+          className={`note-card__action${note.isPinned ? " note-card__action--pinned" : ""}`}
           onClick={() => handleTogglePin(note)}
           disabled={editingId !== null || deletingId === note.id}
-          style={{
-            border: "1px solid var(--line)",
-            background: note.isPinned ? "var(--accent)" : "transparent",
-            color: note.isPinned ? "#ffffff" : "var(--accent-dark)",
-            padding: "0.45rem 0.75rem",
-            borderRadius: "0.5rem",
-            cursor: "pointer",
-            fontSize: "0.8rem",
-            fontWeight: 600,
-            opacity: editingId !== null || deletingId === note.id ? 0.6 : 1,
-          }}
-        >
-          {note.isPinned ? "📌 Unpin" : "📌 Pin"}
-      </button>
+            >
+              {note.isPinned ? "📌 Unpin" : "📌 Pin"}
+            </button>
 
-    {/* Delete button */}
-    <button
-      onClick={() => handleDeleteNote(note.id)}
-      disabled={deletingId === note.id || editingId !== null}
-      style={{
-        border: "1px solid var(--line)",
-        background: "transparent",
-        color: "#dc2626",
-        padding: "0.45rem 0.75rem",
-        borderRadius: "0.5rem",
-        cursor: "pointer",
-        fontSize: "0.8rem",
-        fontWeight: 600,
-        opacity: deletingId === note.id ? 0.6 : 1,
-      }}
-    >
-      {deletingId === note.id ? "Deleting..." : "Delete"}
-    </button>
-  </div>
-</div>
+            <button
+          type="button"
+          className="note-card__action note-card__action--danger"
+          onClick={() => handleDeleteNote(note.id)}
+          disabled={deletingId === note.id || editingId !== null}
+            >
+              {deletingId === note.id ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        </div>
               
       {editingId === note.id ? (
-      <div style={{ display: "grid", gap: "0.9rem" }}>
+      <div className="note-edit-form">
         {/* Note title */}
         <div>
           <label htmlFor={`edit-title-${note.id}`}>
@@ -870,17 +607,11 @@ const handleCreateNote = async () => {
 
       <input
         id={`edit-title-${note.id}`}
+        className="note-form-control"
         type="text"
         value={editTitle}
         onChange={(e) => setEditTitle(e.target.value)}
         placeholder="Enter note title"
-        style={{
-          width: "100%",
-          padding: "0.7rem",
-          border: "1px solid var(--line)",
-          borderRadius: "0.5rem",
-          marginTop: "0.35rem",
-        }}
       />
     </div>
 
@@ -892,19 +623,10 @@ const handleCreateNote = async () => {
 
             <textarea
               id={`edit-content-${note.id}`}
+              className="note-form-control note-form-control--textarea"
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               rows={7}
-              style={{
-                width: "100%",
-                padding: "0.7rem",
-                border: "1px solid var(--line)",
-                borderRadius: "0.5rem",
-                marginTop: "0.35rem",
-                resize: "vertical",
-                fontFamily: "inherit",
-                lineHeight: 1.6,
-              }}
             />
           </div>
 
@@ -916,56 +638,30 @@ const handleCreateNote = async () => {
 
             <input
               id={`edit-tags-${note.id}`}
+              className="note-form-control"
               type="text"
               value={editTags}
               onChange={(e) => setEditTags(e.target.value)}
               placeholder="faith, prayer, obedience"
-              style={{
-                width: "100%",
-                padding: "0.7rem",
-                border: "1px solid var(--line)",
-                borderRadius: "0.5rem",
-                marginTop: "0.35rem",
-              }}
             />
           </div>
 
           {/* Action buttons */}
-          <div style={{ display: "flex", gap: "0.75rem" }}>
+          <div className="note-card__actions">
             <button
             type="button"
+            className="btn btn--accent"
             onClick={() => handleSaveNote(note.id)}
             disabled={savingId === note.id}
-            style={{
-              background: "var(--accent)",
-              color: "#ffffff",
-              border: "1px solid var(--accent)",
-              padding: "0.65rem 1.1rem",
-              borderRadius: "0.5rem",
-              cursor: savingId === note.id ? "not-allowed" : "pointer",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              opacity: savingId === note.id ? 0.7 : 1,
-            }}
           >
             {savingId === note.id ? "Saving..." : "Save Changes"}
           </button>
 
             <button
             type="button"
+            className="btn btn--ghost"
             onClick={() => setEditingId(null)}
             disabled={savingId === note.id}
-            style={{
-              background: "transparent",
-              color: "var(--ink)",
-              border: "1px solid var(--line)",
-              padding: "0.65rem 1.1rem",
-              borderRadius: "0.5rem",
-              cursor: savingId === note.id ? "not-allowed" : "pointer",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              opacity: savingId === note.id ? 0.6 : 1,
-            }}
           >
             Cancel
           </button>
@@ -975,15 +671,9 @@ const handleCreateNote = async () => {
         <>
           {/* Original note content */}
           <p
+            className="note-card__content note-card__content--expandable"
             style={{
-              color: "var(--ink-muted)",
-              fontSize: "0.9rem",
-              lineHeight: 1.6,
-              margin: "0 0 0.75rem",
-              whiteSpace: "pre-wrap",
               maxHeight: expandedId === note.id ? "none" : "4.8em",
-              overflow: "hidden",
-              cursor: "pointer",
             }}
             onClick={() =>
               setExpandedId(expandedId === note.id ? null : note.id)
@@ -994,21 +684,14 @@ const handleCreateNote = async () => {
           </p>
 
           {/* Original tags */}
-          <div
-            style={{
-              display: "flex",
-              gap: "0.5rem",
-              flexWrap: "wrap",
-              alignItems: "center",
-            }}
-          >
+          <div className="note-card__tags">
             {note.tags.map((tag) => (
-              <span key={tag}>{tag}</span>
+              <span key={tag} className="note-card__tag">{tag}</span>
             ))}
           </div>
 
           {/* Original timestamp */}
-          <p>
+          <p className="note-card__timestamp">
             Updated {new Date(note.updatedAt).toLocaleDateString()} at{" "}
             {new Date(note.updatedAt).toLocaleTimeString()}
             {note.content.length > 300 && (
@@ -1019,7 +702,7 @@ const handleCreateNote = async () => {
           </p>
         </>
       )}
-      </div>
+      </article>
       ))}
       </div>
       )}

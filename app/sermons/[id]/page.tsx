@@ -26,6 +26,7 @@ interface SavedNote {
   customTitle: string | null;
   tags: string[];
   isPublic: boolean;
+  isPinned: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,6 +52,20 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
   const [noteTags, setNoteTags] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [noteError, setNoteError] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editTags, setEditTags] = useState("");
+
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState("");
+
+  const [pinFilter, setPinFilter] = useState<"all" | "pinned" | "unpinned">("all");
   
 
   const fetchSermon = useCallback(async () => {
@@ -87,6 +102,273 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchSermon();
   }, [fetchSermon]);
+
+  // Available tags for this sermon
+  const availableTags = Array.from(
+    new Set(notes.flatMap((note) => note.tags))
+  ).sort((a, b) => a.localeCompare(b));
+
+  // Filter notes
+  const filteredNotes = notes.filter((note) => {
+    const query = searchQuery.toLowerCase().trim();
+
+    const matchesSearch =
+      !query ||
+      note.customTitle?.toLowerCase().includes(query) ||
+      note.content.toLowerCase().includes(query) ||
+      note.tags.some((tag) =>
+        tag.toLowerCase().includes(query)
+      );
+
+    const matchesTag =
+      !selectedTag ||
+      note.tags.some(
+        (tag) => tag.toLowerCase() === selectedTag.toLowerCase()
+      );
+
+    const matchesPin =
+      pinFilter === "all" ||
+      (pinFilter === "pinned" && note.isPinned) ||
+      (pinFilter === "unpinned" && !note.isPinned);
+
+    return matchesSearch && matchesTag && matchesPin;
+  });
+
+  const newestFirst = (a: SavedNote, b: SavedNote) =>
+    Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  const sortedNotes = [
+    ...filteredNotes
+      .filter((note) => note.isPinned)
+      .sort(newestFirst),
+    ...filteredNotes
+      .filter((note) => !note.isPinned)
+      .sort(newestFirst),
+  ];
+
+    // Note statistics
+    const totalNotes = notes.length;
+
+    const pinnedNotes = notes.filter(
+      (note) => note.isPinned
+    ).length;
+
+    const unpinnedNotes = totalNotes - pinnedNotes;
+
+  const handleCreateNote = async () => {
+  if (!noteContent.trim()) {
+    setNoteError("Note content cannot be empty.");
+    return;
+  }
+
+  try {
+    setSavingNote(true);
+    setNoteError("");
+
+    const accessToken = localStorage.getItem(
+      "sermon_ai_access_token"
+    );
+
+    const res = await fetch("/api/notes?action=create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        sermonId: sermon?.id,
+        customTitle: noteTitle.trim() || undefined,
+        content: noteContent.trim(),
+        tags: noteTags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to save note.");
+    }
+
+    setNoteTitle("");
+    setNoteContent("");
+    setNoteTags("");
+    setShowNoteForm(false);
+
+    await fetchSermon();
+  } catch (err) {
+    setNoteError(
+      err instanceof Error
+        ? err.message
+        : "Failed to save note."
+    );
+  } finally {
+    setSavingNote(false);
+  }
+};
+
+const handleEditNote = (note: SavedNote) => {
+  setEditingId(note.id);
+  setEditTitle(note.customTitle || "");
+  setEditContent(note.content);
+  setEditTags(note.tags.join(", "));
+  setNoteError("");
+};
+
+const handleSaveNote = async (noteId: number) => {
+  if (!editContent.trim()) {
+    setNoteError("Note content cannot be empty.");
+    return;
+  }
+
+  try {
+    setSavingId(noteId);
+    setNoteError("");
+
+    const accessToken = localStorage.getItem(
+      "sermon_ai_access_token"
+    );
+
+    const res = await fetch("/api/notes?action=update", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        id: noteId,
+        customTitle: editTitle.trim() || null,
+        content: editContent.trim(),
+        tags: editTags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to update note.");
+    }
+
+    setNotes((prevNotes) =>
+      prevNotes.map((note) =>
+        note.id === noteId
+          ? {
+              ...note,
+              customTitle: editTitle.trim() || null,
+              content: editContent.trim(),
+              tags: editTags
+                .split(",")
+                .map((tag) => tag.trim())
+                .filter(Boolean),
+              updatedAt: new Date().toISOString(),
+            }
+          : note
+      )
+    );
+
+    setEditingId(null);
+  } catch (err) {
+    setNoteError(
+      err instanceof Error
+        ? err.message
+        : "Failed to update note."
+    );
+  } finally {
+    setSavingId(null);
+  }
+};
+
+const handleTogglePin = async (note: SavedNote) => {
+  try {
+    setNoteError("");
+
+    const accessToken = localStorage.getItem(
+      "sermon_ai_access_token"
+    );
+
+    const res = await fetch("/api/notes?action=update", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        id: note.id,
+        isPinned: !note.isPinned,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to update pin status.");
+    }
+
+    setNotes((prevNotes) =>
+      prevNotes.map((item) =>
+        item.id === note.id
+          ? {
+              ...item,
+              isPinned: !note.isPinned,
+              updatedAt: new Date().toISOString(),
+            }
+          : item
+      )
+    );
+  } catch (err) {
+    setNoteError(
+      err instanceof Error
+        ? err.message
+        : "Failed to update pin status."
+    );
+  }
+};
+const handleDeleteNote = async (noteId: number) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this note? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setDeletingId(noteId);
+    setNoteError("");
+
+    const accessToken = localStorage.getItem(
+      "sermon_ai_access_token"
+    );
+
+    const res = await fetch(`/api/notes?id=${noteId}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to delete note.");
+    }
+
+    setNotes((prevNotes) =>
+      prevNotes.filter((note) => note.id !== noteId)
+    );
+  } catch (err) {
+    setNoteError(
+      err instanceof Error
+        ? err.message
+        : "Failed to delete note."
+    );
+  } finally {
+    setDeletingId(null);
+  }
+};
+
 
   const getYouTubeVideoId = (url: string): string | null => {
     // Extract video ID from various YouTube URL formats
@@ -320,42 +602,349 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
 
       {/* Notes Tab */}
       {viewMode === "notes" && (
-        <div>
-          {notes.length > 0 ? (
-            <div style={{ display: "grid", gap: "1.25rem" }}>
-              {notes.map((note) => (
-                <div key={note.id} style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "1.75rem" }}>
-                  <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 0.75rem" }}>
-                    {note.customTitle || `Note #${note.id}`}
-                  </h3>
-                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-                    {note.tags.map((tag) => (
-                      <span key={tag} style={{ background: "var(--accent-soft)", color: "var(--accent-dark)", fontSize: "0.75rem", fontWeight: 600, padding: "0.2rem 0.6rem", borderRadius: "99px" }}>
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                  <p style={{ color: "var(--ink)", fontSize: "0.95rem", lineHeight: 1.7, margin: "0 0 1rem", whiteSpace: "pre-wrap" }}>
-                    {note.content}
-                  </p>
-                  <p style={{ color: "var(--ink-muted)", fontSize: "0.8rem", margin: 0 }}>
-                    Created {new Date(note.createdAt).toLocaleDateString()} at{" "}
-                    {new Date(note.createdAt).toLocaleTimeString()}
-                  </p>
-                </div>
+        <div className="notes-layout">
+          <div
+            className="notes-heading"
+          >
+          <h2>
+            My Sermon Notes
+          </h2>
+
+          <button
+            onClick={() => {
+              setShowNoteForm(!showNoteForm);
+              setNoteError("");
+            }}
+            className="btn btn--accent"
+          >
+            {showNoteForm ? "Cancel" : "+ Add Note"}
+          </button>
+        </div>
+
+        <div
+          className="notes-stat-grid"
+>
+  {[
+    { label: "Total Notes", value: totalNotes },
+    { label: "Pinned Notes", value: pinnedNotes },
+    { label: "Unpinned Notes", value: unpinnedNotes },
+  ].map((stat) => (
+    <div
+      key={stat.label}
+      className="notes-stat-card"
+    >
+      <p className="notes-stat-label">
+        {stat.label}
+      </p>
+
+      <h2 className="notes-stat-value">
+        {stat.value}
+      </h2>
+    </div>
+  ))}
+</div>
+
+<div
+  className="notes-toolbar"
+>
+  <input
+    className="notes-input notes-search"
+    type="search"
+    value={searchQuery}
+    onChange={(e) => setSearchQuery(e.target.value)}
+    placeholder="Search notes by title, content or tags..."
+  />
+
+  <select
+    className="notes-input notes-select"
+    value={selectedTag}
+    onChange={(e) => setSelectedTag(e.target.value)}
+  >
+    <option value="">All Tags</option>
+
+    {availableTags.map((tag) => (
+      <option key={tag} value={tag}>
+        {tag}
+      </option>
+    ))}
+  </select>
+</div>
+
+<div
+  className="notes-filter-list"
+>
+  {[
+    { label: "All Notes", value: "all" },
+    { label: "📌 Pinned", value: "pinned" },
+    { label: "Unpinned", value: "unpinned" },
+  ].map((filter) => (
+    <button
+      key={filter.value}
+      type="button"
+      className="notes-filter-button"
+      aria-pressed={pinFilter === filter.value}
+      onClick={() =>
+        setPinFilter(
+          filter.value as "all" | "pinned" | "unpinned"
+        )
+      }
+    >
+      {filter.label}
+    </button>
+  ))}
+
+  {(searchQuery || selectedTag || pinFilter !== "all") && (
+    <button
+      type="button"
+      className="notes-filter-button"
+      onClick={() => {
+        setSearchQuery("");
+        setSelectedTag("");
+        setPinFilter("all");
+      }}
+    >
+      Clear Filters
+    </button>
+  )}
+</div>
+
+        {showNoteForm && (
+          <div className="note-form-panel">
+            <h3 style={{ marginTop: 0 }}>Create a Sermon Note</h3>
+
+            <div style={{ display: "grid", gap: "1rem" }}>
+              <input
+                className="note-form-control"
+                type="text"
+                placeholder="Note title (optional)"
+                value={noteTitle}
+                onChange={(e) => setNoteTitle(e.target.value)}
+              />
+
+              <textarea
+                className="note-form-control note-form-control--textarea"
+                placeholder="Write your sermon note here..."
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                rows={6}
+              />
+
+              <input
+                className="note-form-control"
+                type="text"
+                placeholder="Tags (separate with commas)"
+                value={noteTags}
+                onChange={(e) => setNoteTags(e.target.value)}
+              />
+
+              {noteError && (
+                <p className="error-message">{noteError}</p>
+              )}
+
+              <button
+                onClick={handleCreateNote}
+                disabled={savingNote}
+                className="btn btn--accent"
+                style={{ justifySelf: "start" }}
+              >
+                {savingNote ? "Saving..." : "Save Note"}
+              </button>
+            </div>
+          </div>
+        )}
+          
+          
+          {notes.length === 0 ? (
+  <div className="notes-empty">
+    <h3>No notes for this sermon yet</h3>
+    <p style={{ color: "var(--ink-muted)" }}>
+      Start capturing your thoughts and reflections from this sermon.
+    </p>
+  </div>
+) : filteredNotes.length === 0 ? (
+  <div className="notes-empty">
+    <h3>No matching notes found</h3>
+    <p style={{ color: "var(--ink-muted)" }}>
+      Try another search term or clear your filters.
+    </p>
+
+    <button
+      type="button"
+      className="btn btn--ghost"
+      onClick={() => {
+        setSearchQuery("");
+        setSelectedTag("");
+        setPinFilter("all");
+      }}
+    >
+      Clear Filters
+    </button>
+  </div>
+) : (
+  <div className="note-list">
+    {sortedNotes.map((note) => (
+      <article key={note.id} className="note-card">
+        {/* Note Header */}
+        <div className="note-card__header">
+          <div style={{ flex: 1, minWidth: "180px" }}>
+            <div className="note-card__identity">
+              <h3 className="note-card__title">
+                {note.customTitle || `Note #${note.id}`}
+              </h3>
+
+              {note.isPinned && (
+                <span className="note-card__pin-badge">
+                  📌 PINNED
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="note-card__actions">
+            <button
+              type="button"
+              className="note-card__action"
+              onClick={() => handleEditNote(note)}
+              disabled={
+                editingId !== null || deletingId === note.id
+              }
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              className={`note-card__action${note.isPinned ? " note-card__action--pinned" : ""}`}
+              onClick={() => handleTogglePin(note)}
+              disabled={
+                editingId !== null || deletingId === note.id
+              }
+            >
+              {note.isPinned ? "📌 Unpin" : "📌 Pin"}
+            </button>
+
+            <button
+              type="button"
+              className="note-card__action note-card__action--danger"
+              onClick={() => handleDeleteNote(note.id)}
+              disabled={
+                deletingId === note.id || editingId !== null
+              }
+            >
+              {deletingId === note.id ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        </div>
+
+        {/* Edit Form */}
+        {editingId === note.id ? (
+          <div className="note-edit-form">
+            <div>
+              <label>Note Title</label>
+              <input
+                className="note-form-control"
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Enter note title"
+              />
+            </div>
+
+            <div>
+              <label>Note Content</label>
+              <textarea
+                className="note-form-control note-form-control--textarea"
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                rows={7}
+              />
+            </div>
+
+            <div>
+              <label>Tags (separate with commas)</label>
+              <input
+                className="note-form-control"
+                type="text"
+                value={editTags}
+                onChange={(e) => setEditTags(e.target.value)}
+                placeholder="faith, prayer, obedience"
+              />
+            </div>
+
+            <div className="note-card__actions">
+              <button
+                type="button"
+                className="btn btn--accent"
+                onClick={() => handleSaveNote(note.id)}
+                disabled={savingId === note.id}
+              >
+                {savingId === note.id ? "Saving..." : "Save Changes"}
+              </button>
+
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => setEditingId(null)}
+                disabled={savingId === note.id}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Note Content */}
+            <p
+              className="note-card__content note-card__content--expandable"
+              style={{
+                maxHeight:
+                  expandedId === note.id ? "none" : "4.8em",
+              }}
+              onClick={() =>
+                setExpandedId(
+                  expandedId === note.id ? null : note.id
+                )
+              }
+            >
+              {note.content}
+              {note.content.length > 300 &&
+                expandedId !== note.id &&
+                "..."}
+            </p>
+
+            {/* Tag Badges */}
+            <div className="note-card__tags">
+              {note.tags.map((tag) => (
+                <span key={tag} className="note-card__tag">
+                  {tag}
+                </span>
               ))}
             </div>
-          ) : (
-            <div style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "3rem 2rem", textAlign: "center" }}>
-              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📝</div>
-              <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.5rem" }}>No notes for this sermon</h3>
-              <p style={{ color: "var(--ink-muted)", maxWidth: "28rem", margin: "0 auto" }}>
-                Go back to the home page and analyze this sermon again to generate structured notes.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+
+            {/* Timestamp */}
+            <p className="note-card__timestamp">
+              Updated{" "}
+              {new Date(note.updatedAt).toLocaleDateString()} at{" "}
+              {new Date(note.updatedAt).toLocaleTimeString()}
+
+              {note.content.length > 300 && (
+                <span>
+                  {" "}
+                  {expandedId === note.id
+                    ? "[show less]"
+                    : "[read more]"}
+                </span>
+              )}
+            </p>
+          </>
+        )}
+      </article>
+    ))}
+  </div>
+)}      
+</div>
+)}
 
       {/* Footer Actions */}
       <div style={{ marginTop: "2rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
