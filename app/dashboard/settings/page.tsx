@@ -37,7 +37,7 @@ export default function Settings() {
   }
 
   return (
-    <div>
+    <div className="dashboard-page">
       <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.25rem)", letterSpacing: "-0.045em", marginBottom: "0.5rem" }}>
         Settings
       </h1>
@@ -45,7 +45,7 @@ export default function Settings() {
 
       {/* Account Info */}
       {user && (
-        <section style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "2rem", marginBottom: "1.5rem" }}>
+        <section className="dashboard-panel">
           <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>Account</h3>
           <div style={{ display: "grid", gap: "0.75rem" }}>
             <SettingRow label="Name" value={user.name || "Not set"} />
@@ -55,7 +55,7 @@ export default function Settings() {
       )}
 
       {/* API Keys Section */}
-      <section style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "2rem", marginBottom: "1.5rem" }}>
+      <section className="dashboard-panel">
         <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>API Configuration</h3>
         <p style={{ color: "var(--ink-muted)", fontSize: "0.9rem", marginBottom: "1rem" }}>
           Configure your API keys in the <code style={{ background: "var(--accent-soft)", padding: "0.25rem 0.5rem", borderRadius: "0.4rem" }}>.env</code> file.
@@ -67,7 +67,7 @@ export default function Settings() {
       </section>
 
       {/* Transcription Settings */}
-      <section style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "2rem", marginBottom: "1.5rem" }}>
+      <section className="dashboard-panel">
         <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>Transcription Settings</h3>
         <p style={{ color: "var(--ink-muted)", fontSize: "0.9rem" }}>
           Transcription fallback uses local whisper.cpp when YouTube captions are unavailable. Configure whisper settings in your environment variables.
@@ -75,7 +75,7 @@ export default function Settings() {
       </section>
 
       {/* Danger Zone */}
-      <section style={{ background: "var(--paper)", border: "1px solid #f5c6cb", borderRadius: "1.25rem", padding: "2rem" }}>
+      <section className="dashboard-panel dashboard-panel--danger">
         <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem", color: "#943e2c" }}>Danger Zone</h3>
         
         {/* Clear Data */}
@@ -128,18 +128,18 @@ export default function Settings() {
 
 function SettingRow({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="dashboard-setting-row">
       <span style={{ fontWeight: 600 }}>{label}</span>
-      <span style={{ color: "var(--ink-muted)", fontSize: "0.9rem" }}>{value}</span>
+      <span className="dashboard-setting-value">{value}</span>
     </div>
   );
 }
 
 function ApiKeyField({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="dashboard-setting-row">
       <span style={{ fontWeight: 600 }}>{label}</span>
-      <span style={{ color: value === "Not configured" ? "#943e2c" : "var(--accent-dark)", fontSize: "0.9rem" }}>
+      <span className={`dashboard-setting-value${value === "Not configured" ? " is-missing" : ""}`}>
         {value}
       </span>
     </div>

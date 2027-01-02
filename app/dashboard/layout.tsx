@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/app/lib/auth-context";
 
 const navItems = [
   { href: "/dashboard", label: "Overview" },
@@ -14,27 +15,16 @@ const navItems = [
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { isAuthenticated, isLoading, logout } = useAuth();
 
   useEffect(() => {
-    // Check if user has a valid access token
-    const checkAuth = () => {
-      try {
-        const token = localStorage.getItem("sermon_ai_access_token");
-        setIsAuthenticated(!!token);
-      } catch {
-        setIsAuthenticated(false);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkAuth();
-  }, []);
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/");
+    }
+  }, [isAuthenticated, isLoading, router]);
 
   // Show loading while checking auth
-  if (loading) {
+  if (isLoading) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p style={{ color: "var(--ink-muted)" }}>Loading...</p>
@@ -42,44 +32,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
-  // Redirect if not authenticated
+  // Keep the dashboard hidden while an unauthenticated user is redirected.
   if (!isAuthenticated) {
-    router.push("/");
     return null;
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "calc(100vh - 4rem)", background: "var(--background)" }}>
+    <div className="dashboard-layout">
       {/* Sidebar */}
-      <aside
-        style={{
-          width: "260px",
-          background: "var(--paper)",
-          borderRight: "1px solid var(--line)",
-          padding: "2rem 1.5rem",
-          flexShrink: 0,
-        }}
-      >
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 800, letterSpacing: "-0.04em", marginBottom: "2rem" }}>
+      <aside className="dashboard-sidebar">
+        <h2>
           Dashboard
         </h2>
-        <nav style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+        <nav className="dashboard-nav" aria-label="Dashboard navigation">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                style={{
-                  padding: "0.75rem 1rem",
-                  borderRadius: "0.65rem",
-                  color: isActive ? "var(--accent-dark)" : "var(--ink-muted)",
-                  background: isActive ? "var(--accent-soft)" : "transparent",
-                  textDecoration: "none",
-                  fontSize: "0.9rem",
-                  fontWeight: 600,
-                  transition: "all 160ms ease",
-                }}
+                className={`dashboard-nav__link${isActive ? " is-active" : ""}`}
               >
                 {item.label}
               </Link>
@@ -88,24 +60,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </nav>
 
         {/* Logout link in sidebar */}
-        <div style={{ marginTop: "auto", paddingTop: "1.5rem", borderTop: "1px solid var(--line)" }}>
+        <div className="dashboard-signout">
           <button
-            onClick={() => {
-              localStorage.removeItem("sermon_ai_access_token");
-              router.push("/");
-            }}
-            style={{
-              width: "100%",
-              padding: "0.65rem 1rem",
-              borderRadius: "0.65rem",
-              color: "#943e2c",
-              background: "transparent",
-              border: "1px solid #f5c6cb",
-              textDecoration: "none",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            type="button"
+            onClick={() => void logout()}
           >
             Sign Out
           </button>
@@ -113,7 +71,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       {/* Main Content */}
-      <main style={{ flex: 1, padding: "2rem", maxWidth: "900px" }}>{children}</main>
+      <main className="dashboard-main">{children}</main>
     </div>
   );
 }

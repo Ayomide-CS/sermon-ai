@@ -49,7 +49,7 @@ export default function MySermons() {
 
   if (loading) {
     return (
-      <div>
+      <div className="dashboard-page">
         <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.25rem)", letterSpacing: "-0.045em", marginBottom: "0.5rem" }}>
           My Sermons
         </h1>
@@ -59,8 +59,8 @@ export default function MySermons() {
   }
 
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+    <div className="dashboard-page">
+      <div className="dashboard-page__heading">
         <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.25rem)", letterSpacing: "-0.045em" }}>
           My Sermons
         </h1>
@@ -75,7 +75,7 @@ export default function MySermons() {
       )}
 
       {sermons.length === 0 ? (
-        <div style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "3rem 2rem", textAlign: "center" }}>
+        <div className="dashboard-panel dashboard-empty">
           <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📚</div>
           <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.5rem" }}>No sermons saved yet</h3>
           <p style={{ color: "var(--ink-muted)", maxWidth: "28rem", margin: "0 auto" }}>
@@ -86,32 +86,16 @@ export default function MySermons() {
           </Link>
         </div>
       ) : (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div className="dashboard-sermon-list">
           {sermons.map((sermon) => (
             <Link
               key={sermon.id}
               href={`/sermons/${sermon.id}`}
-              style={{
-                background: "var(--paper)",
-                border: "1px solid var(--line)",
-                borderRadius: "1.25rem",
-                padding: "1.5rem",
-                textDecoration: "none",
-                color: "inherit",
-                transition: "box-shadow 160ms ease, transform 120ms ease",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.boxShadow = "var(--shadow)";
-                (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.boxShadow = "none";
-                (e.currentTarget as HTMLElement).style.transform = "none";
-              }}
+              className="dashboard-sermon-card"
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 0.5rem" }}>
+              <div className="dashboard-sermon-card__row">
+                <div className="dashboard-sermon-card__content">
+                  <h3 className="dashboard-sermon-card__title">
                     {sermon.title}
                   </h3>
                   <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
@@ -120,12 +104,12 @@ export default function MySermons() {
                       📝 {sermon.transcriptionMethod === "LOCAL_WHISPER" ? "Local Whisper" : "YouTube Transcript"}
                     </span>
                   </div>
-                  <p style={{ color: "var(--ink-muted)", fontSize: "0.8rem", margin: 0 }}>
+                  <p className="dashboard-sermon-card__date">
                     Saved {new Date(sermon.createdAt).toLocaleDateString()} at{" "}
                     {new Date(sermon.createdAt).toLocaleTimeString()}
                   </p>
                 </div>
-                <span style={{ color: "var(--ink-muted)", fontSize: "1.2rem" }}>→</span>
+                <span className="dashboard-sermon-card__arrow">→</span>
               </div>
             </Link>
           ))}

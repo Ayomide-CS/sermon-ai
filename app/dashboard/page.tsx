@@ -40,21 +40,21 @@ export default function Dashboard() {
   }, [fetchStats]);
 
   return (
-    <div>
+    <div className="dashboard-page">
       <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.25rem)", letterSpacing: "-0.045em", marginBottom: "0.5rem" }}>
         Overview
       </h1>
       <p style={{ color: "var(--ink-muted)", marginBottom: "2rem" }}>Welcome to your SermonAI dashboard.</p>
 
       {/* Stats Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem", marginBottom: "2rem" }}>
+      <div className="dashboard-stat-grid">
         <StatCard label="Sermons Analyzed" value={loading ? "..." : String(stats.sermons)} icon="📖" />
         <StatCard label="Notes Generated" value={loading ? "..." : String(stats.notes)} icon="📝" />
         <StatCard label="Bible References" value="0" icon="✝️" tooltip="Coming soon — auto-extracted from sermons" />
       </div>
 
       {/* Quick Actions */}
-      <section style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "2rem", marginBottom: "1.5rem" }}>
+      <section className="dashboard-panel">
         <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>Quick Actions</h3>
         <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
           <Link href="/">
@@ -120,7 +120,7 @@ function RecentActivity() {
   }, [fetchRecent]);
 
   return (
-    <section style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: "1.25rem", padding: "2rem" }}>
+    <section className="dashboard-panel">
       <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>Recent Activity</h3>
 
       {loading ? (
@@ -135,25 +135,13 @@ function RecentActivity() {
             <Link
               key={sermon.id}
               href={`/sermons/${sermon.id}`}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "0.75rem 1rem",
-                background: "var(--background)",
-                borderRadius: "0.65rem",
-                textDecoration: "none",
-                color: "inherit",
-                transition: "background 120ms ease",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--accent-soft)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--background)"; }}
+              className="dashboard-activity-link"
             >
-              <div>
-                <p style={{ fontWeight: 600, fontSize: "0.95rem", margin: 0 }}>{sermon.title}</p>
-                <p style={{ color: "var(--ink-muted)", fontSize: "0.8rem", margin: 0 }}>by {sermon.speaker} • {new Date(sermon.createdAt).toLocaleDateString()}</p>
+              <div className="dashboard-activity-link__details">
+                <p className="dashboard-activity-link__title">{sermon.title}</p>
+                <p className="dashboard-activity-link__meta">by {sermon.speaker} • {new Date(sermon.createdAt).toLocaleDateString()}</p>
               </div>
-              <span style={{ color: "var(--ink-muted)" }}>→</span>
+              <span className="dashboard-activity-link__arrow">→</span>
             </Link>
           ))}
         </div>

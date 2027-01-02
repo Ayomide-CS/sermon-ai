@@ -66,6 +66,7 @@ export default function SermonDetailPage({ params }: { params: Promise<{ id: str
   const [selectedTag, setSelectedTag] = useState("");
 
   const [pinFilter, setPinFilter] = useState<"all" | "pinned" | "unpinned">("all");
+  const [pinningId, setPinningId] = useState<number | null>(null);
   
 
   const fetchSermon = useCallback(async () => {
@@ -284,11 +285,10 @@ const handleSaveNote = async (noteId: number) => {
 
 const handleTogglePin = async (note: SavedNote) => {
   try {
+    setPinningId(note.id);
     setNoteError("");
 
-    const accessToken = localStorage.getItem(
-      "sermon_ai_access_token"
-    );
+    const accessToken = localStorage.getItem("sermon_ai_access_token");
 
     const res = await fetch("/api/notes?action=update", {
       method: "POST",
@@ -325,8 +325,11 @@ const handleTogglePin = async (note: SavedNote) => {
         ? err.message
         : "Failed to update pin status."
     );
+  } finally {
+    setPinningId(null);
   }
 };
+
 const handleDeleteNote = async (noteId: number) => {
   const confirmed = window.confirm(
     "Are you sure you want to delete this note? This action cannot be undone."
@@ -611,14 +614,15 @@ const handleDeleteNote = async (noteId: number) => {
           </h2>
 
           <button
-            onClick={() => {
-              setShowNoteForm(!showNoteForm);
-              setNoteError("");
-            }}
-            className="btn btn--accent"
-          >
-            {showNoteForm ? "Cancel" : "+ Add Note"}
-          </button>
+          onClick={() => {
+            setShowNoteForm(!showNoteForm);
+            setNoteError("");
+          }}
+          disabled={savingNote}
+          className="btn btn--accent"
+        >
+          {showNoteForm ? "Cancel" : "+ Add Note"}
+        </button>
         </div>
 
         <div
@@ -737,9 +741,11 @@ const handleDeleteNote = async (noteId: number) => {
                 onChange={(e) => setNoteTags(e.target.value)}
               />
 
-              {noteError && (
-                <p className="error-message">{noteError}</p>
-              )}
+             {noteError && (
+          <p className="error-message" role="alert" aria-live="assertive">
+             {noteError}
+          </p>
+          )}
 
               <button
                 onClick={handleCreateNote}
@@ -753,20 +759,19 @@ const handleDeleteNote = async (noteId: number) => {
           </div>
         )}
           
-          
           {notes.length === 0 ? (
-  <div className="notes-empty">
-    <h3>No notes for this sermon yet</h3>
-    <p style={{ color: "var(--ink-muted)" }}>
-      Start capturing your thoughts and reflections from this sermon.
-    </p>
-  </div>
-) : filteredNotes.length === 0 ? (
-  <div className="notes-empty">
-    <h3>No matching notes found</h3>
-    <p style={{ color: "var(--ink-muted)" }}>
-      Try another search term or clear your filters.
-    </p>
+      <div className="notes-empty">
+        <h3>No notes for this sermon yet</h3>
+        <p style={{ color: "var(--ink-muted)" }}>
+          Start capturing your thoughts and reflections from this sermon.
+        </p>
+      </div>
+    ) : filteredNotes.length === 0 ? (
+      <div className="notes-empty">
+        <h3>No matching notes found</h3>
+        <p style={{ color: "var(--ink-muted)" }}>
+          Try another search term or clear your filters.
+        </p>
 
     <button
       type="button"
@@ -813,16 +818,22 @@ const handleDeleteNote = async (noteId: number) => {
               Edit
             </button>
 
-            <button
-              type="button"
-              className={`note-card__action${note.isPinned ? " note-card__action--pinned" : ""}`}
-              onClick={() => handleTogglePin(note)}
-              disabled={
-                editingId !== null || deletingId === note.id
-              }
-            >
-              {note.isPinned ? "📌 Unpin" : "📌 Pin"}
-            </button>
+           <button
+            type="button"
+            className={`note-card__action${note.isPinned ? " note-card__action--pinned" : ""}`}
+            onClick={() => handleTogglePin(note)}
+            disabled={
+              pinningId !== null ||
+              editingId !== null ||
+              deletingId === note.id
+            }
+          >
+            {pinningId === note.id
+              ? "Updating..."
+              : note.isPinned
+                ? "📌 Unpin"
+                : "📌 Pin"}
+          </button>
 
             <button
               type="button"
